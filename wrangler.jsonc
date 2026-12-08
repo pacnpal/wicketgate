@@ -34,12 +34,18 @@
 		}
 	},
 
-	"rules": [
-		{
-			"type": "Text",
-			"globs": ["**/*.html"]
-		}
-	],
+	// The dashboard is a Svelte app in dashboard/. `wrangler dev` and `wrangler deploy` build it
+	// into dist/ first. The Worker runs first on every request and serves /admin from ASSETS
+	// itself, so the dashboard gets the same security headers as everything else.
+	"build": {
+		"command": "npm run build",
+		"watch_dir": "dashboard"
+	},
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		"run_worker_first": true
+	},
 
 	// "vars": {
 	//   "ALLOW_UNAUTH_ADMIN": "true"   // uncomment only when /admin* is externally gated (e.g. Cloudflare Access)

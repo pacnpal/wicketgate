@@ -16,15 +16,30 @@ describe('smoke', () => {
 		expect(res.headers.get('Location')).toBe(`${BASE}/admin`);
 	});
 
-	it('serves the dashboard with a CSP nonce that is on every script and style tag', async () => {
+	it('serves the dashboard under a strict CSP with no inline code', async () => {
 		const res = await exports.default.fetch(`${BASE}/admin`);
 		expect(res.status).toBe(200);
 		expect(res.headers.get('Content-Type')).toContain('text/html');
-		const nonce = res.headers.get('Content-Security-Policy').match(/'nonce-([^']+)'/)?.[1];
-		expect(nonce).toBeTruthy();
-		const tags = (await res.text()).match(/<(script|style)(?=[>\s])[^>]*>/gi);
-		expect(tags.length).toBeGreaterThan(0);
-		for (const tag of tags) expect(tag).toContain(`nonce="${nonce}"`);
+		expect(res.headers.get('X-Frame-Options')).toBe('DENY');
+		const csp = res.headers.get('Content-Security-Policy');
+		expect(csp).toContain("script-src 'self';");
+		expect(csp).toContain("style-src 'self';");
+		expect(csp).not.toContain('unsafe-inline');
+		const html = await res.text();
+		// Every script and stylesheet is a file the CSP allows. An inline one would be blocked.
+		expect(html).not.toMatch(/<style|<script(?![^>]*\ssrc=)|\sstyle=/i);
+		const script = html.match(/<script[^>]*\ssrc="([^"]+)"/)[1];
+		expect(script).toMatch(/^\/admin\/assets\//);
+
+		const js = await exports.default.fetch(`${BASE}${script}`);
+		expect(js.status).toBe(200);
+		expect(js.headers.get('Cache-Control')).toContain('immutable');
+		expect(js.headers.get('X-Content-Type-Options')).toBe('nosniff');
+	});
+
+	it('serves the dashboard at /admin/ too, and 404s a missing asset', async () => {
+		expect((await exports.default.fetch(`${BASE}/admin/`)).status).toBe(200);
+		expect((await exports.default.fetch(`${BASE}/admin/assets/missing.js`)).status).toBe(404);
 	});
 
 	it('reports auth mode as JSON', async () => {
