@@ -47,6 +47,14 @@ describe('GET /admin/access', () => {
 		expect((await (await call(withToken)).json()).state).toBe('protected');
 	});
 
+	it.each(['links.example.com/adm*/keys', 'links.example.com/*/keys'])('flags a Bypass app on the wildcard path %s', async (domain) => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
+			{ name: 'Site', domain: 'links.example.com', policies: [{ decision: 'allow', include: [{ email: { email: 'me@example.com' } }] }] },
+			{ name: 'Wild', domain, policies: [{ decision: 'bypass', include: [{ everyone: {} }] }] },
+		] }));
+		expect(await (await call(withToken)).json()).toMatchObject({ state: 'unverified', app: 'Wild' });
+	});
+
 	it('flags a Bypass app on a deeper /admin path', async () => {
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
 			{ name: 'Admin', domain: 'links.example.com/admin', policies: [{ decision: 'allow', include: [{ email: { email: 'me@example.com' } }] }] },

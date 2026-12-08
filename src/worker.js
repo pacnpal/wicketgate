@@ -824,7 +824,14 @@ const appUris = (app) => [app.domain, ...(app.self_hosted_domains || []), ...(ap
 // ponytail: exact-pattern match; a wildcard-subdomain app that covers this host reads as unprotected.
 const coversAdmin = (u, host) => [host, `${host}/*`, `${host}/admin`].includes(u);
 // Apps here decide who reaches /admin or part of it. A more specific path overrides its parent.
-const touchesAdmin = (u, host) => coversAdmin(u, host) || u.startsWith(`${host}/admin/`) || u.startsWith(`${host}/admin*`);
+// A wildcard can sit anywhere in the path (/adm*/keys, /*/keys), so any path whose text before the first *
+// could begin an /admin path counts.
+function touchesAdmin(u, host) {
+	if (coversAdmin(u, host) || u.startsWith(`${host}/admin/`)) return true;
+	if (!u.startsWith(`${host}/`) || !u.includes('*')) return false;
+	const prefix = u.slice(host.length, u.indexOf('*'));
+	return '/admin/'.startsWith(prefix) || prefix.startsWith('/admin');
+}
 
 // A Bypass policy, a non-Deny policy that includes Everyone, or a public path override
 // that could match /admin lets people reach the admin API without signing in.
