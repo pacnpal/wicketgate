@@ -207,8 +207,8 @@
 
 	.shell.collapsed { grid-template-columns: 4.25rem minmax(0, 1fr); }
 	.collapsed .rail { padding-inline: 0.5rem; }
-	.collapsed .brand, .collapsed .links a, .collapsed .util { justify-content: center; padding-inline: 0; }
-	.collapsed .brand-name, .collapsed .links span, .collapsed .util-label {
+	.collapsed .rail :is(.brand, .links a, .util) { justify-content: center; padding-inline: 0; }
+	.collapsed .rail :is(.brand-name, .links span, .util-label) {
 		position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 	}
 
