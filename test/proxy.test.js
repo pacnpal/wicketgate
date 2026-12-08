@@ -152,6 +152,15 @@ describe('usage log', () => {
 		expect(line).not.toContain(KEY);
 	});
 
+	it('logs the status the client gets, once, when the proxy replaces the upstream status', async () => {
+		upstream(302, { Location: 'https://elsewhere.example.com/' });
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		const res = await proxy('/');
+		expect(res.status).toBe(502);
+		expect(log).toHaveBeenCalledOnce();
+		expect(JSON.parse(log.mock.calls[0][0]).status).toBe(502);
+	});
+
 	it('logs a failed upstream request with the status the client got', async () => {
 		vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('network down'));
 		const log = vi.spyOn(console, 'log').mockImplementation(() => {});

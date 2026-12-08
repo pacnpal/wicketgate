@@ -224,18 +224,21 @@ async function handleProxy(request, url, env) {
 		redirect: 'manual',
 	});
 
+	// Every return below goes through done(), which writes one line per request to Workers Logs
+	// with the status the client actually gets, so the owner can see which links are in use.
+	// The 8-character prefix matches the dashboard's keyPrefix.
+	const done = (res) => {
+		console.log(JSON.stringify({ event: 'proxy', key: opaqueKey.slice(0, 8), name: keyData.name, origin: keyData.origin, method: request.method, status: res.status }));
+		return res;
+	};
+
 	// Abort the upstream fetch if it takes longer than PROXY_TIMEOUT_MS to prevent
 	// the Worker from hanging until the 30-second CPU limit is reached.
-	// One line per request in Workers Logs, so the owner can see which links are in use, failures included.
-	// The 8-character prefix matches the dashboard's keyPrefix.
-	const logUse = (status) => console.log(JSON.stringify({ event: 'proxy', key: opaqueKey.slice(0, 8), name: keyData.name, origin: keyData.origin, method: request.method, status }));
-
 	const proxyAbort = new AbortController();
 	const proxyTimer = setTimeout(() => proxyAbort.abort(), PROXY_TIMEOUT_MS);
 
 	try {
 		const response = await fetch(originRequest, { signal: proxyAbort.signal });
-		logUse(response.status);
 		const responseHeaders = new Headers(response.headers);
 
 		// Strip sensitive origin response headers
@@ -265,14 +268,14 @@ async function handleProxy(request, url, env) {
 				} else {
 					// External Location: strip for 2xx, block 3xx to prevent unresolvable redirect
 					if (response.status >= 300 && response.status < 400) {
-						return secureJsonError(502, 'Service unavailable.');
+						return done(secureJsonError(502, 'Service unavailable.'));
 					}
 					responseHeaders.delete('location');
 				}
 			} catch {
 				// Malformed Location: strip for 2xx, block 3xx
 				if (response.status >= 300 && response.status < 400) {
-					return secureJsonError(502, 'Service unavailable.');
+					return done(secureJsonError(502, 'Service unavailable.'));
 				}
 				responseHeaders.delete('location');
 			}
@@ -295,19 +298,19 @@ async function handleProxy(request, url, env) {
 		// Workers only allows a 101 when the Response carries the socket.
 		// A 101 with no socket can't be relayed, so fail closed.
 		if (response.status === 101) {
-			if (!response.webSocket) return secureJsonError(502, 'Service unavailable.');
-			return new Response(null, { status: 101, webSocket: response.webSocket, headers: responseHeaders });
+			if (!response.webSocket) return done(secureJsonError(502, 'Service unavailable.'));
+			return done(new Response(null, { status: 101, webSocket: response.webSocket, headers: responseHeaders }));
 		}
 
-		return new Response(response.body, {
+		return done(new Response(response.body, {
 			status: response.status,
 			statusText: response.statusText,
 			headers: responseHeaders,
-		});
+		}));
 	} catch (err) {
-		const timedOut = err?.name === 'AbortError';
-		logUse(timedOut ? 504 : 502);
-		return timedOut ? secureJsonError(504, 'Gateway timeout.') : secureJsonError(502, 'Service unavailable.');
+		if (err?.name === 'AbortError')
+			return done(secureJsonError(504, 'Gateway timeout.'));
+		return done(secureJsonError(502, 'Service unavailable.'));
 	} finally {
 		// Always clear the abort timer regardless of outcome — covers the success path,
 		// fetch errors, header-processing exceptions, and early redirect returns.

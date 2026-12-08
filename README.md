@@ -718,7 +718,7 @@ Response:
       "name": "Dad's phone",
       "origin": "jellyfin",
       "created": "2026-03-18T14:30:00.000Z",
-      "expires": "2026-03-25T23:59:59.000Z"
+      "expires": "2030-03-25T23:59:59.000Z"
     }
   ]
 }
@@ -735,7 +735,7 @@ Content-Type: application/json
 curl -X POST https://wicketgate.yourdomain.com/admin/keys \
   -H "Authorization: Bearer YOUR_ADMIN_SECRET" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Dad phone", "origin": "jellyfin", "expires": "2026-03-25T23:59:59Z"}'
+  -d '{"name": "Dad phone", "origin": "jellyfin", "expires": "2030-03-25T23:59:59Z"}'
 ```
 
 | Field | Required | Description |
@@ -751,7 +751,7 @@ Response:
   "key": "xK9mQ2vL8nP4wR7jAb3cDe...",
   "name": "Dad phone",
   "origin": "jellyfin",
-  "expires": "2026-03-25T23:59:59.000Z"
+  "expires": "2030-03-25T23:59:59.000Z"
 }
 ```
 
