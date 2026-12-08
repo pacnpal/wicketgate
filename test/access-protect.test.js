@@ -96,6 +96,14 @@ describe('GET /admin/access', () => {
 		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Admin', coversShareLinks: true });
 	});
 
+	it('keeps the share-link warning when a separate /s/* app bypasses only an IP range', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
+			{ name: 'Admin', domain: 'links.example.com/admin' },
+			{ name: 'Shares', domain: 'links.example.com/s/*', policies: [{ decision: 'bypass', include: [{ ip: { ip: '203.0.113.0/24' } }] }] },
+		] }));
+		expect((await (await call(withToken)).json()).coversShareLinks).toBe(true);
+	});
+
 	it('doesn’t count /admin/* alone, since it leaves bare /admin out', async () => {
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{ name: 'Sub', domain: 'links.example.com/admin/*' }] }));
 		expect((await (await call(withToken)).json()).state).toBe('open');
@@ -137,6 +145,15 @@ describe('POST /admin/access', () => {
 			domain: 'links.example.com/admin',
 			policies: [{ decision: 'allow', include: [{ email: { email: 'me@example.com' } }] }],
 		});
+	});
+
+	it('reports share links that a separate /s/* app already guards', async () => {
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => init?.method === 'POST'
+			? json({ success: true, result: { name: 'Wicketgate admin' } })
+			: json({ success: true, result: [{ name: 'Shares', domain: 'links.example.com/s/*' }] }));
+		const res = await call(withToken, { method: 'POST', body: { email: 'me@example.com' } });
+		expect(res.status).toBe(201);
+		expect((await res.json()).coversShareLinks).toBe(true);
 	});
 
 	it('does nothing when /admin is already protected', async () => {

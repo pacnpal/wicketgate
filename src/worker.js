@@ -843,6 +843,19 @@ function opensAdmin(app, host) {
 	});
 }
 
+// Share links need sign-in when an app that reaches /s/ asks for it. An app on /s or /s/* overrides a whole-host one.
+// Only an Everyone rule or an exact /s/* public override frees them all: a Bypass on an IP range frees only that range,
+// and overrides don't cover subpaths without a wildcard.
+// ponytail: a whole-host app that asks for sign-in still counts next to an open /s/abc* app, so the card errs toward the warning.
+function shareLinksNeedSignIn(all, host) {
+	const wholeHost = (u) => u === host || u === `${host}/*`;
+	const shareRoot = (u) => u === `${host}/s` || u === `${host}/s/*`;
+	const hasRoot = all.some((a) => appUris(a).some(shareRoot));
+	const freesShare = (a) => (a.policies || []).some((p) => p.decision !== 'deny' && (p.include || []).some((rule) => 'everyone' in rule))
+		|| (a.destinations || []).some((d) => (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*'));
+	return all.some((a) => appUris(a).some((u) => (wholeHost(u) && !hasRoot) || shareRoot(u) || u.startsWith(`${host}/s/`) || u.startsWith(`${host}/s*`)) && !freesShare(a));
+}
+
 async function readAccess(url, env) {
 	const host = url.hostname.toLowerCase();
 	if (host.endsWith('.workers.dev')) return { state: 'workers-dev' };
@@ -861,16 +874,8 @@ async function readAccess(url, env) {
 		accountId: account.id,
 	};
 	const app = apps.find((a) => appUris(a).some((u) => coversAdmin(u, host)));
-	if (!app) return { state: 'open', accountId: account.id };
-	// Share links need sign-in when an app that reaches /s/ asks for it. An app on /s or /s/* overrides a whole-host one.
-	// Only an exact /s/* public override frees them all: overrides don't cover subpaths without a wildcard.
-	// ponytail: a whole-host app that asks for sign-in still counts next to an open /s/abc* app, so the card errs toward the warning.
-	const all = res.body.result || [];
-	const wholeHost = (u) => u === host || u === `${host}/*`;
-	const shareRoot = (u) => u === `${host}/s` || u === `${host}/s/*`;
-	const hasRoot = all.some((a) => appUris(a).some(shareRoot));
-	const freesShare = (a) => policyOpens(a) || (a.destinations || []).some((d) => (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*'));
-	const coversShareLinks = all.some((a) => appUris(a).some((u) => (wholeHost(u) && !hasRoot) || shareRoot(u) || u.startsWith(`${host}/s/`) || u.startsWith(`${host}/s*`)) && !freesShare(a));
+	const coversShareLinks = shareLinksNeedSignIn(res.body.result || [], host);
+	if (!app) return { state: 'open', coversShareLinks, accountId: account.id };
 	return { state: 'protected', app: app.name, coversShareLinks, accountId: account.id };
 }
 
@@ -886,6 +891,7 @@ async function protectAdmin(request, url, env) {
 	if (!EMAIL_RE.test(email) || email.length > 254) return secureJsonError(400, 'Enter the email you sign in with.');
 
 	const status = await readAccess(url, env);
+	const { coversShareLinks } = status;
 	if (status.state === 'protected') {
 		const { accountId, ...rest } = status;
 		return adminJsonResponse(200, { ...rest, path: `${url.hostname}/admin` });
@@ -907,7 +913,7 @@ async function protectAdmin(request, url, env) {
 		const reason = res.body?.errors?.[0]?.message;
 		return secureJsonError(502, reason ? `Cloudflare said: ${reason}` : `Access API error (HTTP ${res.status}).`);
 	}
-	return adminJsonResponse(201, { state: 'protected', app: res.body.result?.name ?? 'Wicketgate admin', coversShareLinks: false, path: `${url.hostname}/admin` });
+	return adminJsonResponse(201, { state: 'protected', app: res.body.result?.name ?? 'Wicketgate admin', coversShareLinks, path: `${url.hostname}/admin` });
 }
 
 async function discoverTunnels(request, env) {

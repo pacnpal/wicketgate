@@ -54,7 +54,7 @@
 		<Icon name="shield" size={20} />
 		<p id="access-h"><strong>The dashboard is behind Cloudflare Access.</strong> <span class="muted">“{status.app}” guards <code>{status.path}</code>.
 			{status.coversShareLinks
-				? 'It covers the whole domain, so people opening a share link have to sign in too.'
+				? 'Access asks for sign-in on share links too, so people opening one have to sign in.'
 				: 'Share links stay open.'}</span></p>
 	</section>
 {:else if status}
@@ -66,7 +66,7 @@
 				{app.authRequired
 					? 'Right now only the admin secret guards it. Access adds a sign-in with your email in front of it.'
 					: 'Right now anyone with the address can open it. Access adds a sign-in with your email.'}
-				It covers <code>{status.path}</code> only, so share links keep working.
+				It covers <code>{status.path}</code> only, so it doesn't change who can open share links.
 			</p>
 			<form onsubmit={protect}>
 				<label class="field">
