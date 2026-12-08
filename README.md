@@ -148,9 +148,14 @@ Or download and unzip the repository. The project layout is simple:
 
 ```
 wicketgate/
+├── .github/
+│   └── workflows/
+│       └── test.yml     # CI: runs npm test
 ├── src/
 │   ├── worker.js        # The Worker logic
 │   └── dashboard.html   # Admin dashboard UI
+├── test/                # Vitest tests
+├── vitest.config.js     # Test config
 ├── wrangler.jsonc       # Deployment config
 ├── package.json
 ├── LICENSE
