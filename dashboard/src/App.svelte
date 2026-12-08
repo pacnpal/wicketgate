@@ -178,7 +178,7 @@
 		padding: 0.35rem 0.6rem; font-size: 1.0625rem; font-weight: 680; letter-spacing: -0.01em;
 		color: inherit; text-decoration: none;
 	}
-	.rail .brand :global(svg) { color: var(--stock); }
+	.rail .brand :global(svg) { color: var(--rail-accent); }
 	.links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
 	.links a, .util {
 		display: flex; align-items: center; gap: 0.7rem; width: 100%;
@@ -188,9 +188,9 @@
 	}
 	.links a:hover, .util:hover { background: var(--rail-hover); color: var(--rail-ink); }
 	.links a[aria-current='page'] { background: var(--rail-current); color: var(--rail-ink); }
-	.links a[aria-current='page'] :global(svg) { color: var(--stock); }
+	.links a[aria-current='page'] :global(svg) { color: var(--rail-accent); }
 	.rail-foot { margin-top: auto; display: grid; gap: 0.15rem; }
-	.rail :focus-visible { outline-color: var(--stock); }
+	.rail :focus-visible { outline-color: var(--rail-accent); }
 
 	.topbar { display: none; }
 	.tabbar { display: none; }
@@ -229,11 +229,11 @@
 			display: flex; align-items: center; justify-content: space-between;
 			padding: 0.4rem 0.5rem 0.4rem 0.6rem; background: var(--rail); color: var(--rail-ink);
 		}
-		.topbar .brand :global(svg) { color: var(--stock); }
+		.topbar .brand :global(svg) { color: var(--rail-accent); }
 		.topbar-utils { display: flex; }
 		.topbar .util { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; }
 		.util-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-		.topbar :focus-visible { outline-color: var(--stock); }
+		.topbar :focus-visible { outline-color: var(--rail-accent); }
 
 		main { padding: 1.25rem 1rem 2rem; }
 		.pagehead { margin-bottom: 1.25rem; }

@@ -178,8 +178,13 @@ export function relative(iso) {
 }
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const thisYearFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 const fullFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' });
-export const shortDate = (iso) => (iso ? dateFmt.format(new Date(iso)) : '');
+export function shortDate(iso) {
+	if (!iso) return '';
+	const d = new Date(iso);
+	return (d.getFullYear() === new Date(clock.now).getFullYear() ? thisYearFmt : dateFmt).format(d);
+}
 export const fullDate = (iso) => (iso ? fullFmt.format(new Date(iso)) : '');
 
 export function originLabel(slug) {

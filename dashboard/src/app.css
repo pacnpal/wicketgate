@@ -15,6 +15,7 @@
 	--rail-muted: oklch(0.78 0.035 165);
 	--rail-hover: oklch(0.34 0.055 168);
 	--rail-current: oklch(0.39 0.065 165);
+	--rail-accent: oklch(0.86 0.09 158);
 
 	--action: oklch(0.5 0.13 158);
 	--action-hover: oklch(0.44 0.12 158);
@@ -58,6 +59,7 @@
 		--rail-muted: oklch(0.72 0.025 165);
 		--rail-hover: oklch(0.21 0.03 168);
 		--rail-current: oklch(0.27 0.045 165);
+		--rail-accent: oklch(0.74 0.14 158);
 		--action: oklch(0.74 0.14 158);
 		--action-hover: oklch(0.8 0.13 158);
 		--action-ink: oklch(0.18 0.03 165);
@@ -93,6 +95,7 @@
 	--rail-muted: oklch(0.72 0.025 165);
 	--rail-hover: oklch(0.21 0.03 168);
 	--rail-current: oklch(0.27 0.045 165);
+	--rail-accent: oklch(0.74 0.14 158);
 	--action: oklch(0.74 0.14 158);
 	--action-hover: oklch(0.8 0.13 158);
 	--action-ink: oklch(0.18 0.03 165);
@@ -152,7 +155,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 	min-height: 2.5rem; padding: 0 0.95rem;
 	border: 1px solid var(--line-strong); border-radius: var(--radius);
 	background: var(--surface); color: var(--ink);
-	font: inherit; font-weight: 560; white-space: nowrap; cursor: pointer;
+	font: inherit; font-weight: 560; white-space: nowrap; text-decoration: none; cursor: pointer;
 	transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
 .btn:hover { background: var(--panel); }

@@ -76,7 +76,7 @@
 	.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 
 	.stub {
-		display: grid; align-content: center; justify-items: start; gap: 0.05rem;
+		display: grid; white-space: nowrap; align-content: center; justify-items: start; gap: 0.05rem;
 		padding: 0.85rem 0.9rem 0.85rem 1.1rem;
 		transform-origin: 0 100%;
 		transition: transform 200ms cubic-bezier(0.5, 0, 0.75, 0), opacity 200ms ease-in;
@@ -96,8 +96,7 @@
 	.voiding { background-color: var(--void-stock); color: var(--void-ink); }
 
 	@media (max-width: 30rem) {
-		.ticket { --stub-w: 6.5rem; }
-		.issued { --stub-w: 6.75rem; }
+		.issued { --stub-w: 7.5rem; }
 		.issued .name { font-size: 1.125rem; }
 	}
 </style>

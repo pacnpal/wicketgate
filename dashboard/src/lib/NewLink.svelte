@@ -9,7 +9,7 @@
 		{ value: '1', label: '1 day' },
 		{ value: '7', label: '7 days' },
 		{ value: '30', label: '30 days' },
-		{ value: 'date', label: 'Pick a date' },
+		{ value: 'date', label: 'Date' },
 	];
 
 	let name = $state('');
@@ -148,6 +148,8 @@
 	.form, .done { display: grid; gap: 1.1rem; }
 	fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 	legend { padding: 0; margin-bottom: 0.35rem; font-size: 0.875rem; font-weight: 560; }
+	.segmented { display: flex; }
+	.segmented label { flex: 1 1 auto; justify-content: center; padding: 0 0.6rem; }
 	.row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 	.row .btn.primary { flex: 1 1 auto; }
 </style>
