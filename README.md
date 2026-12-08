@@ -213,10 +213,10 @@ openssl rand -base64 32
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-**CF_API_TOKEN** is optional. Set it if you want the Discover tab to list your tunnel hostnames. To create one:
+**CF_API_TOKEN** is optional. Set it if you want the Discover tab to list your tunnel hostnames, or the Overview page to put the dashboard behind Cloudflare Access for you. To create one:
 1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
 2. Click **Create Token** -> **Create Custom Token**
-3. Under **Permissions**, select: `Account` | `Cloudflare Tunnel` | `Read`
+3. Under **Permissions**, select: `Account` | `Cloudflare Tunnel` | `Read` for Discover. For the Access button, add `Account` | `Access: Apps and Policies` | `Edit`
 4. Under **Account Resources**, select: `Include` | `Your Account Name`
 5. Click **Continue to summary** and **Create Token**
 
@@ -306,11 +306,15 @@ The dashboard requires authentication. You can either use Wicketgate's built-in 
 
 **Default mode — ADMIN_SECRET (required when `ALLOW_UNAUTH_ADMIN` is not `true`):**
 
-Set an `ADMIN_SECRET` following the instructions in your chosen installation option above (Option A Step 4, or Option B Step 1). This is how the dashboard is protected right after a deploy. Neither the Deploy button nor Wrangler can create an Access policy, so adding one is up to you. This secret will be required to access `/admin` and `/admin/*` as long as `ALLOW_UNAUTH_ADMIN` is not set to `"true"`.
+Set an `ADMIN_SECRET` following the instructions in your chosen installation option above (Option A Step 4, or Option B Step 1). This is how the dashboard is protected right after a deploy. Neither the Deploy button nor Wrangler can create an Access policy, but the dashboard can (see below). This secret will be required to access `/admin` and `/admin/*` as long as `ALLOW_UNAUTH_ADMIN` is not set to `"true"`.
 
 **Alternative mode — Cloudflare Access (external gate with `ALLOW_UNAUTH_ADMIN=true`):**
 
-If you're using a custom domain, you can put the dashboard behind Cloudflare Access and skip the built-in `ADMIN_SECRET` check by setting `ALLOW_UNAUTH_ADMIN=true`:
+If you're using a custom domain, you can put the dashboard behind Cloudflare Access and skip the built-in `ADMIN_SECRET` check by setting `ALLOW_UNAUTH_ADMIN=true`.
+
+**From the dashboard:** open it on your custom domain, sign in, and use **Put the dashboard behind Cloudflare Access** on the Overview page. Enter the email you sign in to Cloudflare with and click **Protect**. It creates a self-hosted Access app named "Wicketgate admin" on `yourdomain.com/admin`, with one policy that allows that email. It needs `CF_API_TOKEN` with `Access: Apps and Policies` | `Edit`. Then do step 6 below if you want to drop the admin secret. If you get the email wrong, edit the policy in Zero Trust, or sign in on the `workers.dev` address with `ADMIN_SECRET`.
+
+**By hand:**
 
 1. Go to Zero Trust → Access → Applications → Add an application
 2. Choose **Self-hosted**
@@ -355,7 +359,7 @@ You need one service token per Access application. If multiple hostnames share a
 |----------|----------|-------------|
 | `ADMIN_SECRET` | Yes* | Password for the admin dashboard and API. Required unless `ALLOW_UNAUTH_ADMIN=true` is set. |
 | `ALLOW_UNAUTH_ADMIN` | No | Set to `"true"` to bypass built-in admin auth. **Only use when `/admin*` is protected by an external gate** (e.g., Cloudflare Access). |
-| `CF_API_TOKEN` | No | Cloudflare API token with `Account` / `Cloudflare Tunnel` / `Read`. Needed for the Discover tab. |
+| `CF_API_TOKEN` | No | Cloudflare API token with `Account` / `Cloudflare Tunnel` / `Read`, for the Discover tab. Add `Access: Apps and Policies` / `Edit` to let the dashboard set up Access. |
 | `CF_ACCOUNT_ID` | No | Your Cloudflare account ID. Only needed when `CF_API_TOKEN` covers more than one account. |
 
 \* Required unless `ALLOW_UNAUTH_ADMIN=true` is explicitly set (external-gate mode only).
@@ -383,7 +387,7 @@ On a computer the pages are in a sidebar. On a phone they're in a bar along the 
 
 ### Overview
 
-The home page. Until you've added an origin and made a link, it shows the next setup step. After that it shows how many links are live, how many expire in the next 7 days, how many have expired, and how many origins you have. Below that are the links expiring soon and the ones you made most recently.
+The home page. Until you've added an origin and made a link, it shows the next setup step. After that it shows how many links are live, how many expire in the next 7 days, how many have expired, and how many origins you have. Below that are the links expiring soon and the ones you made most recently. A card under the counts shows whether Cloudflare Access guards the dashboard, and can set it up for you (see [Step 7](#step-7-protect-the-dashboard)).
 
 ### Links
 
@@ -745,6 +749,15 @@ curl https://wicketgate.yourdomain.com/admin/discover \
 ```
 
 Requires the `CF_API_TOKEN` Worker secret, and returns 400 without it. The account comes from `CF_ACCOUNT_ID` if set, otherwise from the token. A token that covers more than one account also returns 400 until `CF_ACCOUNT_ID` is set.
+
+### Access protection
+
+```
+GET  /admin/access
+POST /admin/access   {"email": "you@example.com"}
+```
+
+`GET` reports whether an Access app covers `/admin` on the host you called. Only an app on the whole host, `{host}/*` or `{host}/admin` counts. An app on `{host}/admin/*` alone leaves bare `/admin` out. `state` is `protected` (with `app`, its name, and `coversShareLinks`, true when an app on the whole host or on `/s/` asks for sign-in there, so share links do too; `open` carries it as well), `unverified` (with `app`: an app on `/admin` or a path under it has a Bypass policy, a rule that includes Everyone, or a public path override that could match `/admin`), `open`, `workers-dev`, `no-token`, `no-permission` or `error` (with `message`). `POST` creates a self-hosted Access app on `{host}/admin` that allows the given email, and returns 201 with `state: "protected"` and the same `coversShareLinks`. It does nothing if `/admin` is already `protected`, and returns 409 for every other state but `open`. For `unverified`, fix that app's policies in Zero Trust instead. The token needs `Access: Apps and Policies` | `Edit`.
 
 Response:
 

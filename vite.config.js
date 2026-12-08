@@ -13,6 +13,6 @@ export default defineConfig({
 	},
 	server: {
 		// `npm run dev:ui` serves the dashboard with hot reload. API calls and share links go to `wrangler dev`.
-		proxy: { '^/admin/(auth-mode|origins|keys|discover)': 'http://localhost:8787', '/s/': 'http://localhost:8787' },
+		proxy: { '^/admin/(auth-mode|origins|keys|discover|access)': 'http://localhost:8787', '/s/': 'http://localhost:8787' },
 	},
 });

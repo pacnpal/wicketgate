@@ -178,7 +178,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .field > span:first-child { font-size: 0.875rem; font-weight: 560; }
 .hint { font-size: 0.8125rem; color: var(--muted); }
 
-input[type='text'], input[type='password'], input[type='search'], input[type='date'], select {
+input[type='text'], input[type='email'], input[type='password'], input[type='search'], input[type='date'], select {
 	width: 100%; min-height: 2.5rem; padding: 0 0.75rem;
 	border: 1px solid var(--line-strong); border-radius: var(--radius);
 	background: var(--surface); color: var(--ink);

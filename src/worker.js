@@ -378,6 +378,10 @@ async function handleAdmin(request, url, env) {
 	if ((p === '/admin/discover' || p === '/admin/discover/') && request.method === 'GET')
 		return discoverTunnels(request, env);
 
+	// ── Access ──
+	if (p === '/admin/access' && request.method === 'GET') return accessStatus(url, env);
+	if (p === '/admin/access' && request.method === 'POST') return protectAdmin(request, url, env);
+
 	return secureJsonError(404, 'Not found.');
 }
 
@@ -784,6 +788,141 @@ async function resolveAccountId(env) {
 	} finally {
 		clearTimeout(timer);
 	}
+}
+
+// ── Access protection for /admin ──
+// Creates a Cloudflare Access app on {host}/admin, which also covers every path under it.
+// Share links under /s/ stay outside it. The token needs Access: Apps and Policies, Edit.
+const ACCESS_BLOCKED = {
+	'workers-dev': 'Open the dashboard on your own domain. Access can’t protect a workers.dev address.',
+	'no-token': 'Add the CF_API_TOKEN Worker secret first.',
+	'no-permission': 'The API token can’t read Access apps. Give it Access: Apps and Policies, Edit.',
+};
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function cfApi(env, path, init = {}) {
+	const abort = new AbortController();
+	const timer = setTimeout(() => abort.abort(), DISCOVER_TIMEOUT_MS);
+	try {
+		const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
+			...init,
+			headers: { 'Authorization': `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
+			signal: abort.signal,
+		});
+		const body = await res.json().catch(() => null);
+		return { status: res.status, ok: res.ok && body !== null && body.success !== false, body: body ?? {} };
+	} catch (e) {
+		return { status: 0, ok: false, body: {}, timedOut: e?.name === 'AbortError' };
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+const normUri = (uri) => String(uri || '').toLowerCase().replace(/\/+$/, '');
+const appUris = (app) => [app.domain, ...(app.self_hosted_domains || []), ...(app.destinations || []).map((d) => d.uri)].map(normUri);
+
+// Paths that cover bare /admin. A trailing /admin/* leaves /admin itself out, per Cloudflare's app-path rules.
+// ponytail: exact-pattern match; a wildcard-subdomain app that covers this host reads as unprotected.
+const coversAdmin = (u, host) => [host, `${host}/*`, `${host}/admin`].includes(u);
+// Apps here decide who reaches /admin or part of it. A more specific path overrides its parent.
+// A wildcard can sit anywhere in the path (/adm*/keys, /*/keys), so any path whose text before the first *
+// could begin an /admin path counts.
+function touchesAdmin(u, host) {
+	if (coversAdmin(u, host) || u.startsWith(`${host}/admin/`)) return true;
+	if (!u.startsWith(`${host}/`) || !u.includes('*')) return false;
+	const prefix = u.slice(host.length, u.indexOf('*'));
+	return '/admin/'.startsWith(prefix) || prefix.startsWith('/admin');
+}
+
+// A Bypass policy, a non-Deny policy that includes Everyone, or a public path override
+// that could match /admin lets people reach the admin API without signing in.
+// ponytail: an Allow for a wide group (a public email domain, an IP range) still counts as protection.
+const policyOpens = (app) => (app.policies || []).some((p) => p.decision === 'bypass' || (p.decision !== 'deny' && (p.include || []).some((rule) => 'everyone' in rule)));
+
+function opensAdmin(app, host) {
+	if (policyOpens(app)) return true;
+	return (app.destinations || []).some((d) => {
+		const u = normUri(d.uri);
+		if (u !== host && !u.startsWith(`${host}/`)) return false;
+		return (d.overrides || []).some((o) => {
+			const first = String(o.path_pattern || '').split('/')[1] ?? '';
+			return o.behavior === 'public' && (first === 'admin' || first.includes('*'));
+		});
+	});
+}
+
+// Share links need sign-in when an app that reaches /s/ asks for it. An app on /s or /s/* overrides a whole-host one.
+// Only a Bypass on Everyone with no Require or Exclude, or an exact /s/* public override, frees them all.
+// An Allow always asks for sign-in, a Bypass on an IP range frees only that range,
+// and overrides don't cover subpaths without a wildcard.
+// ponytail: a whole-host app that asks for sign-in still counts next to an open /s/abc* app, so the card errs toward the warning.
+function shareLinksNeedSignIn(all, host) {
+	const wholeHost = (u) => u === host || u === `${host}/*`;
+	const shareRoot = (u) => u === `${host}/s` || u === `${host}/s/*`;
+	const hasRoot = all.some((a) => appUris(a).some(shareRoot));
+	const freesShare = (a) => (a.policies || []).some((p) => p.decision === 'bypass' && (p.include || []).some((rule) => 'everyone' in rule) && !p.require?.length && !p.exclude?.length)
+		|| (a.destinations || []).some((d) => wholeHost(normUri(d.uri)) && (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*'));
+	return all.some((a) => appUris(a).some((u) => (wholeHost(u) && !hasRoot) || shareRoot(u) || u.startsWith(`${host}/s/`) || u.startsWith(`${host}/s*`)) && !freesShare(a));
+}
+
+async function readAccess(url, env) {
+	const host = url.hostname.toLowerCase();
+	if (host.endsWith('.workers.dev')) return { state: 'workers-dev' };
+	if (!env.CF_API_TOKEN) return { state: 'no-token' };
+	const account = await resolveAccountId(env);
+	if (account.error) return { state: 'error', message: (await account.error.json()).error };
+	const res = await cfApi(env, `/accounts/${encodeURIComponent(account.id)}/access/apps?per_page=1000`);
+	if (res.status === 401 || res.status === 403) return { state: 'no-permission' };
+	if (!res.ok) return { state: 'error', message: res.timedOut ? 'The Access API timed out.' : `Access API error (HTTP ${res.status}).` };
+	const apps = (res.body.result || []).filter((a) => appUris(a).some((u) => touchesAdmin(u, host)));
+	const weak = apps.find((a) => opensAdmin(a, host));
+	if (weak) return {
+		state: 'unverified',
+		app: weak.name,
+		message: `The Access app “${weak.name}” lets people reach ${host}/admin without signing in, through a Bypass rule, an Everyone rule or a public path override. Change it in Cloudflare Zero Trust.`,
+		accountId: account.id,
+	};
+	const app = apps.find((a) => appUris(a).some((u) => coversAdmin(u, host)));
+	const coversShareLinks = shareLinksNeedSignIn(res.body.result || [], host);
+	if (!app) return { state: 'open', coversShareLinks, accountId: account.id };
+	return { state: 'protected', app: app.name, coversShareLinks, accountId: account.id };
+}
+
+async function accessStatus(url, env) {
+	const { accountId, ...status } = await readAccess(url, env);
+	return adminJsonResponse(200, { ...status, path: `${url.hostname}/admin` });
+}
+
+async function protectAdmin(request, url, env) {
+	const body = await safeLimitedJson(request, MAX_REQUEST_BODY);
+	if (!body) return secureJsonError(400, 'Invalid or oversized request body.');
+	const email = typeof body?.email === 'string' ? body.email.trim() : '';
+	if (!EMAIL_RE.test(email) || email.length > 254) return secureJsonError(400, 'Enter the email you sign in with.');
+
+	const status = await readAccess(url, env);
+	const { coversShareLinks } = status;
+	if (status.state === 'protected') {
+		const { accountId, ...rest } = status;
+		return adminJsonResponse(200, { ...rest, path: `${url.hostname}/admin` });
+	}
+	if (status.state !== 'open') return secureJsonError(409, status.message || ACCESS_BLOCKED[status.state]);
+
+	const res = await cfApi(env, `/accounts/${encodeURIComponent(status.accountId)}/access/apps`, {
+		method: 'POST',
+		body: JSON.stringify({
+			type: 'self_hosted',
+			name: 'Wicketgate admin',
+			domain: `${url.hostname}/admin`,
+			session_duration: '24h',
+			policies: [{ name: 'Wicketgate owner', decision: 'allow', include: [{ email: { email } }] }],
+		}),
+	});
+	if (res.status === 401 || res.status === 403) return secureJsonError(403, 'The API token can’t create Access apps. Give it Access: Apps and Policies, Edit.');
+	if (!res.ok) {
+		const reason = res.body?.errors?.[0]?.message;
+		return secureJsonError(502, reason ? `Cloudflare said: ${reason}` : `Access API error (HTTP ${res.status}).`);
+	}
+	return adminJsonResponse(201, { state: 'protected', app: res.body.result?.name ?? 'Wicketgate admin', coversShareLinks, path: `${url.hostname}/admin` });
 }
 
 async function discoverTunnels(request, env) {
