@@ -844,14 +844,15 @@ function opensAdmin(app, host) {
 }
 
 // Share links need sign-in when an app that reaches /s/ asks for it. An app on /s or /s/* overrides a whole-host one.
-// Only an Everyone rule or an exact /s/* public override frees them all: a Bypass on an IP range frees only that range,
+// Only a Bypass on Everyone with no Require or Exclude, or an exact /s/* public override, frees them all.
+// An Allow always asks for sign-in, a Bypass on an IP range frees only that range,
 // and overrides don't cover subpaths without a wildcard.
 // ponytail: a whole-host app that asks for sign-in still counts next to an open /s/abc* app, so the card errs toward the warning.
 function shareLinksNeedSignIn(all, host) {
 	const wholeHost = (u) => u === host || u === `${host}/*`;
 	const shareRoot = (u) => u === `${host}/s` || u === `${host}/s/*`;
 	const hasRoot = all.some((a) => appUris(a).some(shareRoot));
-	const freesShare = (a) => (a.policies || []).some((p) => p.decision !== 'deny' && (p.include || []).some((rule) => 'everyone' in rule))
+	const freesShare = (a) => (a.policies || []).some((p) => p.decision === 'bypass' && (p.include || []).some((rule) => 'everyone' in rule) && !p.require?.length && !p.exclude?.length)
 		|| (a.destinations || []).some((d) => (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*'));
 	return all.some((a) => appUris(a).some((u) => (wholeHost(u) && !hasRoot) || shareRoot(u) || u.startsWith(`${host}/s/`) || u.startsWith(`${host}/s*`)) && !freesShare(a));
 }
