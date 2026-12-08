@@ -10,8 +10,6 @@ export default defineConfig({
 				kvNamespaces: ['WICKETGATE_KV'],
 				bindings: {
 					ADMIN_SECRET: 'test-admin-secret',
-					// Overrides the shipped "true" so tests hit the auth path. #15 fixes the default.
-					ALLOW_UNAUTH_ADMIN: 'false',
 				},
 			},
 		}),
