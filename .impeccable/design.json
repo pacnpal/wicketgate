@@ -1,0 +1,718 @@
+{
+	"schemaVersion": 2,
+	"generatedAt": "2026-12-08T17:54:28.357Z",
+	"title": "Design System: Wicketgate",
+	"extensions": {
+		"colorMeta": {
+			"ground": {
+				"role": "neutral",
+				"displayName": "Pale Cool Ground",
+				"canonical": "oklch(0.972 0.006 165)",
+				"dark": "oklch(0.185 0.014 170)",
+				"purpose": "Page background.",
+				"tonalRamp": [
+					"oklch(0.150 0.001 165)",
+					"oklch(0.264 0.004 165)",
+					"oklch(0.379 0.006 165)",
+					"oklch(0.493 0.006 165)",
+					"oklch(0.607 0.006 165)",
+					"oklch(0.721 0.006 165)",
+					"oklch(0.836 0.003 165)",
+					"oklch(0.950 0.001 165)"
+				]
+			},
+			"surface": {
+				"role": "neutral",
+				"displayName": "Surface",
+				"canonical": "oklch(0.995 0.003 165)",
+				"dark": "oklch(0.225 0.017 170)",
+				"purpose": "Panels, inputs, buttons, dialogs, tab bar, link well.",
+				"tonalRamp": [
+					"oklch(0.150 0.001 165)",
+					"oklch(0.264 0.002 165)",
+					"oklch(0.379 0.003 165)",
+					"oklch(0.493 0.003 165)",
+					"oklch(0.607 0.003 165)",
+					"oklch(0.721 0.003 165)",
+					"oklch(0.836 0.002 165)",
+					"oklch(0.950 0.001 165)"
+				]
+			},
+			"panel": {
+				"role": "neutral",
+				"displayName": "Panel Tint",
+				"canonical": "oklch(0.948 0.011 165)",
+				"dark": "oklch(0.255 0.02 170)",
+				"purpose": "Hover fills, segmented track, slug chip, disabled inputs.",
+				"tonalRamp": [
+					"oklch(0.150 0.002 165)",
+					"oklch(0.264 0.007 165)",
+					"oklch(0.379 0.011 165)",
+					"oklch(0.493 0.011 165)",
+					"oklch(0.607 0.011 165)",
+					"oklch(0.721 0.011 165)",
+					"oklch(0.836 0.006 165)",
+					"oklch(0.950 0.002 165)"
+				]
+			},
+			"ink": {
+				"role": "neutral",
+				"displayName": "Ink",
+				"canonical": "oklch(0.24 0.03 170)",
+				"dark": "oklch(0.94 0.01 165)",
+				"purpose": "Body text.",
+				"tonalRamp": [
+					"oklch(0.150 0.006 170)",
+					"oklch(0.264 0.020 170)",
+					"oklch(0.379 0.030 170)",
+					"oklch(0.493 0.030 170)",
+					"oklch(0.607 0.030 170)",
+					"oklch(0.721 0.030 170)",
+					"oklch(0.836 0.017 170)",
+					"oklch(0.950 0.006 170)"
+				]
+			},
+			"muted": {
+				"role": "neutral",
+				"displayName": "Muted Ink",
+				"canonical": "oklch(0.46 0.025 170)",
+				"dark": "oklch(0.73 0.02 165)",
+				"purpose": "Secondary text and hints.",
+				"tonalRamp": [
+					"oklch(0.150 0.005 170)",
+					"oklch(0.264 0.016 170)",
+					"oklch(0.379 0.025 170)",
+					"oklch(0.493 0.025 170)",
+					"oklch(0.607 0.025 170)",
+					"oklch(0.721 0.025 170)",
+					"oklch(0.836 0.014 170)",
+					"oklch(0.950 0.005 170)"
+				]
+			},
+			"line": {
+				"role": "neutral",
+				"displayName": "Hairline",
+				"canonical": "oklch(0.88 0.013 165)",
+				"dark": "oklch(0.32 0.02 170)",
+				"purpose": "Dividers inside panels.",
+				"tonalRamp": [
+					"oklch(0.150 0.003 165)",
+					"oklch(0.264 0.009 165)",
+					"oklch(0.379 0.013 165)",
+					"oklch(0.493 0.013 165)",
+					"oklch(0.607 0.013 165)",
+					"oklch(0.721 0.013 165)",
+					"oklch(0.836 0.008 165)",
+					"oklch(0.950 0.003 165)"
+				]
+			},
+			"line-strong": {
+				"role": "neutral",
+				"displayName": "Strong Hairline",
+				"canonical": "oklch(0.8 0.018 165)",
+				"dark": "oklch(0.4 0.025 170)",
+				"purpose": "Input and secondary button borders.",
+				"tonalRamp": [
+					"oklch(0.150 0.004 165)",
+					"oklch(0.264 0.012 165)",
+					"oklch(0.379 0.018 165)",
+					"oklch(0.493 0.018 165)",
+					"oklch(0.607 0.018 165)",
+					"oklch(0.721 0.018 165)",
+					"oklch(0.836 0.010 165)",
+					"oklch(0.950 0.004 165)"
+				]
+			},
+			"rail": {
+				"role": "neutral",
+				"displayName": "Ink-Green Rail",
+				"canonical": "oklch(0.29 0.05 168)",
+				"dark": "oklch(0.15 0.022 170)",
+				"purpose": "Desktop rail, phone top bar, sign-in backdrop.",
+				"tonalRamp": [
+					"oklch(0.150 0.010 168)",
+					"oklch(0.264 0.033 168)",
+					"oklch(0.379 0.050 168)",
+					"oklch(0.493 0.050 168)",
+					"oklch(0.607 0.050 168)",
+					"oklch(0.721 0.050 168)",
+					"oklch(0.836 0.029 168)",
+					"oklch(0.950 0.010 168)"
+				]
+			},
+			"rail-ink": {
+				"role": "neutral",
+				"displayName": "Rail Ink",
+				"canonical": "oklch(0.95 0.015 165)",
+				"dark": "oklch(0.94 0.012 165)",
+				"purpose": "Current item text on the rail.",
+				"tonalRamp": [
+					"oklch(0.150 0.003 165)",
+					"oklch(0.264 0.010 165)",
+					"oklch(0.379 0.015 165)",
+					"oklch(0.493 0.015 165)",
+					"oklch(0.607 0.015 165)",
+					"oklch(0.721 0.015 165)",
+					"oklch(0.836 0.009 165)",
+					"oklch(0.950 0.003 165)"
+				]
+			},
+			"rail-muted": {
+				"role": "neutral",
+				"displayName": "Rail Muted",
+				"canonical": "oklch(0.78 0.035 165)",
+				"dark": "oklch(0.72 0.025 165)",
+				"purpose": "Resting rail links.",
+				"tonalRamp": [
+					"oklch(0.150 0.007 165)",
+					"oklch(0.264 0.023 165)",
+					"oklch(0.379 0.035 165)",
+					"oklch(0.493 0.035 165)",
+					"oklch(0.607 0.035 165)",
+					"oklch(0.721 0.035 165)",
+					"oklch(0.836 0.020 165)",
+					"oklch(0.950 0.007 165)"
+				]
+			},
+			"rail-hover": {
+				"role": "neutral",
+				"displayName": "Rail Hover",
+				"canonical": "oklch(0.34 0.055 168)",
+				"dark": "oklch(0.21 0.03 168)",
+				"purpose": "Rail link hover fill.",
+				"tonalRamp": [
+					"oklch(0.150 0.011 168)",
+					"oklch(0.264 0.036 168)",
+					"oklch(0.379 0.055 168)",
+					"oklch(0.493 0.055 168)",
+					"oklch(0.607 0.055 168)",
+					"oklch(0.721 0.055 168)",
+					"oklch(0.836 0.032 168)",
+					"oklch(0.950 0.011 168)"
+				]
+			},
+			"rail-current": {
+				"role": "neutral",
+				"displayName": "Rail Current",
+				"canonical": "oklch(0.39 0.065 165)",
+				"dark": "oklch(0.27 0.045 165)",
+				"purpose": "Current rail link fill.",
+				"tonalRamp": [
+					"oklch(0.150 0.013 165)",
+					"oklch(0.264 0.043 165)",
+					"oklch(0.379 0.065 165)",
+					"oklch(0.493 0.065 165)",
+					"oklch(0.607 0.065 165)",
+					"oklch(0.721 0.065 165)",
+					"oklch(0.836 0.038 165)",
+					"oklch(0.950 0.013 165)"
+				]
+			},
+			"rail-accent": {
+				"role": "neutral",
+				"displayName": "Rail Accent",
+				"canonical": "oklch(0.86 0.09 158)",
+				"dark": "oklch(0.74 0.14 158)",
+				"purpose": "Brand mark, current icon and focus ring on the rail.",
+				"tonalRamp": [
+					"oklch(0.150 0.018 158)",
+					"oklch(0.264 0.059 158)",
+					"oklch(0.379 0.090 158)",
+					"oklch(0.493 0.090 158)",
+					"oklch(0.607 0.090 158)",
+					"oklch(0.721 0.090 158)",
+					"oklch(0.836 0.052 158)",
+					"oklch(0.950 0.018 158)"
+				]
+			},
+			"action": {
+				"role": "primary",
+				"displayName": "Ticket-Stock Green",
+				"canonical": "oklch(0.5 0.13 158)",
+				"dark": "oklch(0.74 0.14 158)",
+				"purpose": "Primary buttons and the current phone tab.",
+				"tonalRamp": [
+					"oklch(0.150 0.026 158)",
+					"oklch(0.264 0.085 158)",
+					"oklch(0.379 0.130 158)",
+					"oklch(0.493 0.130 158)",
+					"oklch(0.607 0.130 158)",
+					"oklch(0.721 0.130 158)",
+					"oklch(0.836 0.075 158)",
+					"oklch(0.950 0.026 158)"
+				]
+			},
+			"action-hover": {
+				"role": "primary",
+				"displayName": "Ticket-Stock Green, Pressed",
+				"canonical": "oklch(0.44 0.12 158)",
+				"dark": "oklch(0.8 0.13 158)",
+				"purpose": "Primary button hover.",
+				"tonalRamp": [
+					"oklch(0.150 0.024 158)",
+					"oklch(0.264 0.079 158)",
+					"oklch(0.379 0.120 158)",
+					"oklch(0.493 0.120 158)",
+					"oklch(0.607 0.120 158)",
+					"oklch(0.721 0.120 158)",
+					"oklch(0.836 0.069 158)",
+					"oklch(0.950 0.024 158)"
+				]
+			},
+			"action-ink": {
+				"role": "primary",
+				"displayName": "Action Ink",
+				"canonical": "oklch(0.99 0.01 158)",
+				"dark": "oklch(0.18 0.03 165)",
+				"purpose": "Text on primary buttons.",
+				"tonalRamp": [
+					"oklch(0.150 0.002 158)",
+					"oklch(0.264 0.007 158)",
+					"oklch(0.379 0.010 158)",
+					"oklch(0.493 0.010 158)",
+					"oklch(0.607 0.010 158)",
+					"oklch(0.721 0.010 158)",
+					"oklch(0.836 0.006 158)",
+					"oklch(0.950 0.002 158)"
+				]
+			},
+			"focus": {
+				"role": "primary",
+				"displayName": "Focus Green",
+				"canonical": "oklch(0.6 0.15 158)",
+				"dark": "oklch(0.74 0.14 158)",
+				"purpose": "2px focus outline.",
+				"tonalRamp": [
+					"oklch(0.150 0.030 158)",
+					"oklch(0.264 0.099 158)",
+					"oklch(0.379 0.150 158)",
+					"oklch(0.493 0.150 158)",
+					"oklch(0.607 0.150 158)",
+					"oklch(0.721 0.150 158)",
+					"oklch(0.836 0.087 158)",
+					"oklch(0.950 0.030 158)"
+				]
+			},
+			"stock": {
+				"role": "secondary",
+				"displayName": "Ticket Stock",
+				"canonical": "oklch(0.925 0.055 158)",
+				"dark": "oklch(0.31 0.055 160)",
+				"purpose": "Live ticket paper, setup panel, live badge, selection.",
+				"tonalRamp": [
+					"oklch(0.150 0.011 158)",
+					"oklch(0.264 0.036 158)",
+					"oklch(0.379 0.055 158)",
+					"oklch(0.493 0.055 158)",
+					"oklch(0.607 0.055 158)",
+					"oklch(0.721 0.055 158)",
+					"oklch(0.836 0.032 158)",
+					"oklch(0.950 0.011 158)"
+				]
+			},
+			"stock-ink": {
+				"role": "secondary",
+				"displayName": "Stock Ink",
+				"canonical": "oklch(0.3 0.06 160)",
+				"dark": "oklch(0.95 0.03 158)",
+				"purpose": "Text on ticket stock.",
+				"tonalRamp": [
+					"oklch(0.150 0.012 160)",
+					"oklch(0.264 0.039 160)",
+					"oklch(0.379 0.060 160)",
+					"oklch(0.493 0.060 160)",
+					"oklch(0.607 0.060 160)",
+					"oklch(0.721 0.060 160)",
+					"oklch(0.836 0.035 160)",
+					"oklch(0.950 0.012 160)"
+				]
+			},
+			"stock-muted": {
+				"role": "secondary",
+				"displayName": "Stock Muted",
+				"canonical": "oklch(0.42 0.06 160)",
+				"dark": "oklch(0.8 0.05 158)",
+				"purpose": "Secondary text on the setup panel.",
+				"tonalRamp": [
+					"oklch(0.150 0.012 160)",
+					"oklch(0.264 0.039 160)",
+					"oklch(0.379 0.060 160)",
+					"oklch(0.493 0.060 160)",
+					"oklch(0.607 0.060 160)",
+					"oklch(0.721 0.060 160)",
+					"oklch(0.836 0.035 160)",
+					"oklch(0.950 0.012 160)"
+				]
+			},
+			"perf": {
+				"role": "secondary",
+				"displayName": "Perforation",
+				"canonical": "oklch(0.62 0.07 160)",
+				"dark": "oklch(0.5 0.06 160)",
+				"purpose": "Dashed line on a live ticket stub.",
+				"tonalRamp": [
+					"oklch(0.150 0.014 160)",
+					"oklch(0.264 0.046 160)",
+					"oklch(0.379 0.070 160)",
+					"oklch(0.493 0.070 160)",
+					"oklch(0.607 0.070 160)",
+					"oklch(0.721 0.070 160)",
+					"oklch(0.836 0.040 160)",
+					"oklch(0.950 0.014 160)"
+				]
+			},
+			"warn": {
+				"role": "tertiary",
+				"displayName": "Expiry Amber",
+				"canonical": "oklch(0.47 0.11 65)",
+				"dark": "oklch(0.82 0.12 80)",
+				"purpose": "Expiring count, perforation, relative time, notices.",
+				"tonalRamp": [
+					"oklch(0.150 0.022 65)",
+					"oklch(0.264 0.072 65)",
+					"oklch(0.379 0.110 65)",
+					"oklch(0.493 0.110 65)",
+					"oklch(0.607 0.110 65)",
+					"oklch(0.721 0.110 65)",
+					"oklch(0.836 0.063 65)",
+					"oklch(0.950 0.022 65)"
+				]
+			},
+			"warn-tint": {
+				"role": "tertiary",
+				"displayName": "Amber Tint",
+				"canonical": "oklch(0.95 0.06 85)",
+				"dark": "oklch(0.3 0.05 75)",
+				"purpose": "Expiring badge and warning notice fill.",
+				"tonalRamp": [
+					"oklch(0.150 0.012 85)",
+					"oklch(0.264 0.039 85)",
+					"oklch(0.379 0.060 85)",
+					"oklch(0.493 0.060 85)",
+					"oklch(0.607 0.060 85)",
+					"oklch(0.721 0.060 85)",
+					"oklch(0.836 0.035 85)",
+					"oklch(0.950 0.012 85)"
+				]
+			},
+			"danger": {
+				"role": "tertiary",
+				"displayName": "Ticket Red",
+				"canonical": "oklch(0.52 0.19 27)",
+				"dark": "oklch(0.7 0.16 27)",
+				"purpose": "Destructive confirm button, quiet danger hover text, error toast.",
+				"tonalRamp": [
+					"oklch(0.150 0.038 27)",
+					"oklch(0.264 0.125 27)",
+					"oklch(0.379 0.190 27)",
+					"oklch(0.493 0.190 27)",
+					"oklch(0.607 0.190 27)",
+					"oklch(0.721 0.190 27)",
+					"oklch(0.836 0.110 27)",
+					"oklch(0.950 0.038 27)"
+				]
+			},
+			"danger-hover": {
+				"role": "tertiary",
+				"displayName": "Ticket Red, Pressed",
+				"canonical": "oklch(0.46 0.18 27)",
+				"dark": "oklch(0.76 0.14 27)",
+				"purpose": "Danger button hover.",
+				"tonalRamp": [
+					"oklch(0.150 0.036 27)",
+					"oklch(0.264 0.118 27)",
+					"oklch(0.379 0.180 27)",
+					"oklch(0.493 0.180 27)",
+					"oklch(0.607 0.180 27)",
+					"oklch(0.721 0.180 27)",
+					"oklch(0.836 0.104 27)",
+					"oklch(0.950 0.036 27)"
+				]
+			},
+			"danger-tint": {
+				"role": "tertiary",
+				"displayName": "Red Tint",
+				"canonical": "oklch(0.95 0.03 25)",
+				"dark": "oklch(0.3 0.06 25)",
+				"purpose": "Expired badge, error notice, quiet danger hover fill.",
+				"tonalRamp": [
+					"oklch(0.150 0.006 25)",
+					"oklch(0.264 0.020 25)",
+					"oklch(0.379 0.030 25)",
+					"oklch(0.493 0.030 25)",
+					"oklch(0.607 0.030 25)",
+					"oklch(0.721 0.030 25)",
+					"oklch(0.836 0.017 25)",
+					"oklch(0.950 0.006 25)"
+				]
+			},
+			"void-stock": {
+				"role": "tertiary",
+				"displayName": "Void Stock",
+				"canonical": "oklch(0.93 0.025 25)",
+				"dark": "oklch(0.29 0.04 25)",
+				"purpose": "Paper of expired and voiding tickets.",
+				"tonalRamp": [
+					"oklch(0.150 0.005 25)",
+					"oklch(0.264 0.016 25)",
+					"oklch(0.379 0.025 25)",
+					"oklch(0.493 0.025 25)",
+					"oklch(0.607 0.025 25)",
+					"oklch(0.721 0.025 25)",
+					"oklch(0.836 0.014 25)",
+					"oklch(0.950 0.005 25)"
+				]
+			},
+			"void-ink": {
+				"role": "tertiary",
+				"displayName": "Void Ink",
+				"canonical": "oklch(0.42 0.1 27)",
+				"dark": "oklch(0.82 0.08 27)",
+				"purpose": "Text on void stock and red tints.",
+				"tonalRamp": [
+					"oklch(0.150 0.020 27)",
+					"oklch(0.264 0.066 27)",
+					"oklch(0.379 0.100 27)",
+					"oklch(0.493 0.100 27)",
+					"oklch(0.607 0.100 27)",
+					"oklch(0.721 0.100 27)",
+					"oklch(0.836 0.058 27)",
+					"oklch(0.950 0.020 27)"
+				]
+			}
+		},
+		"typographyMeta": {
+			"headline": {
+				"displayName": "Headline",
+				"purpose": "Page title in the page head. One per page."
+			},
+			"count": {
+				"displayName": "Count",
+				"purpose": "The four Overview counts. 1.5rem under 40rem."
+			},
+			"title": {
+				"displayName": "Title",
+				"purpose": "Section heads, dialog titles, empty-state heads."
+			},
+			"body": {
+				"displayName": "Body",
+				"purpose": "Running text. Paragraphs cap at 55 to 62ch."
+			},
+			"label": {
+				"displayName": "Label",
+				"purpose": "Field labels, buttons, segmented options, list meta."
+			},
+			"hint": {
+				"displayName": "Hint",
+				"purpose": "Help text under fields and list counts, muted."
+			},
+			"stub-label": {
+				"displayName": "Stub Label",
+				"purpose": "Uppercase field names on a ticket stub only."
+			},
+			"stub-date": {
+				"displayName": "Stub Date",
+				"purpose": "The expiry date on a ticket stub."
+			},
+			"mono": {
+				"displayName": "Mono",
+				"purpose": "Serials, share URLs, hostnames, slugs, token fields, commands."
+			}
+		},
+		"shadows": [
+			{
+				"name": "rest",
+				"value": "0 1px 2px oklch(0.3 0.03 170 / 0.08), 0 4px 12px oklch(0.3 0.03 170 / 0.06)",
+				"dark": "0 1px 2px oklch(0 0 0 / 0.3), 0 4px 12px oklch(0 0 0 / 0.25)",
+				"purpose": "The checked segmented option only."
+			},
+			{
+				"name": "lift",
+				"value": "0 2px 4px oklch(0.3 0.03 170 / 0.1), 0 12px 32px oklch(0.3 0.03 170 / 0.16)",
+				"dark": "0 2px 4px oklch(0 0 0 / 0.35), 0 12px 32px oklch(0 0 0 / 0.45)",
+				"purpose": "Dialogs, toasts and the sign-in card."
+			}
+		],
+		"motion": [
+			{
+				"name": "state",
+				"value": "150ms ease-out",
+				"purpose": "Colour and border changes on buttons, inputs, rail links and segmented options."
+			},
+			{
+				"name": "rise",
+				"value": "200ms cubic-bezier(0.16, 1, 0.3, 1)",
+				"purpose": "Dialog and toast entrance, from 0.5 to 0.75rem below."
+			},
+			{
+				"name": "tear",
+				"value": "200ms cubic-bezier(0.5, 0, 0.75, 0)",
+				"purpose": "The revoked stub drops away (translate 0.4rem 0.9rem, rotate 9deg, fade). The ticket is removed at 420ms."
+			},
+			{
+				"name": "paper",
+				"value": "200ms ease-out",
+				"purpose": "Ticket paper and ink colour change when a ticket voids."
+			},
+			{
+				"name": "reduced",
+				"value": "0.01ms",
+				"purpose": "Under prefers-reduced-motion every animation and transition collapses, so the tear snaps."
+			}
+		],
+		"breakpoints": [
+			{
+				"name": "tight",
+				"value": "30rem",
+				"purpose": "Issued ticket and form pairs tighten."
+			},
+			{
+				"name": "sheet",
+				"value": "40rem",
+				"purpose": "Dialogs become bottom sheets; counts go 2x2."
+			},
+			{
+				"name": "phone",
+				"value": "48rem",
+				"purpose": "Rail gives way to top bar and bottom tab bar."
+			},
+			{
+				"name": "rows",
+				"value": "60rem",
+				"purpose": "Origin rows drop slug and date columns."
+			}
+		]
+	},
+	"components": [
+		{
+			"name": "Primary Button",
+			"kind": "button",
+			"refersTo": "button-primary",
+			"description": "The one pressable green fill. New link, Make link, Copy link, Add origin.",
+			"html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg> New link</button>",
+			"css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;min-height:2.5rem;padding:0 0.95rem;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-family:var(--sans);font-weight:560;white-space:nowrap;cursor:pointer;transition:background-color 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out;} .ds-btn-primary{background:var(--action);border-color:var(--action);color:var(--action-ink);} .ds-btn-primary:hover{background:var(--action-hover);border-color:var(--action-hover);} .ds-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}"
+		},
+		{
+			"name": "Secondary Button",
+			"kind": "button",
+			"refersTo": "button-secondary",
+			"description": "Surface button with a strong hairline. Copy, Edit, Add as origin.",
+			"html": "<button class=\"ds-btn2\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 9h10v10H9zM5 15V5h10\"/></svg> Copy</button>",
+			"css": ".ds-btn2{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;min-height:2.5rem;padding:0 0.95rem;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-family:var(--sans);font-weight:560;white-space:nowrap;cursor:pointer;transition:background-color 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out;} .ds-btn2:hover{background:var(--panel);} .ds-btn2:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}"
+		},
+		{
+			"name": "Quiet Danger Button",
+			"kind": "button",
+			"refersTo": "button-quiet-danger-hover",
+			"description": "Borderless Revoke or Remove. Red only on hover; the confirm dialog carries the solid red.",
+			"html": "<button class=\"ds-btn-quiet\" type=\"button\">Revoke</button>",
+			"css": ".ds-btn-quiet{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;min-height:2.5rem;padding:0 0.95rem;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-family:var(--sans);font-weight:560;white-space:nowrap;cursor:pointer;transition:background-color 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out;min-height:2rem;padding:0 0.6rem;font-size:0.875rem;border-color:transparent;background:transparent;color:var(--muted);} .ds-btn-quiet:hover{color:var(--danger);background:var(--danger-tint);} .ds-btn-quiet:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}"
+		},
+		{
+			"name": "Text Field",
+			"kind": "input",
+			"refersTo": "input",
+			"description": "Labelled field with a hint below.",
+			"html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Who is it for?</span><input class=\"ds-input\" type=\"text\" placeholder=\"Dad's phone\"><span class=\"ds-hint\">Only you see this name.</span></label>",
+			"css": ".ds-field{display:grid;gap:0.35rem;font-family:var(--sans);color:var(--ink);} .ds-field-label{font-size:0.875rem;font-weight:560;} .ds-hint{font-size:0.8125rem;color:var(--muted);} .ds-input{width:100%;min-height:2.5rem;padding:0 0.75rem;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;transition:border-color 150ms ease-out;} .ds-input::placeholder{color:var(--muted);} .ds-input:hover{border-color:var(--muted);} .ds-input:focus-visible{outline:2px solid var(--focus);outline-offset:0;border-color:var(--focus);}"
+		},
+		{
+			"name": "Segmented Control",
+			"kind": "chip",
+			"refersTo": "segmented",
+			"description": "Native radios in a panel-tint track. Status filters and expiry presets.",
+			"html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Status\"><label><input type=\"radio\" name=\"ds-s\" checked>All</label><label><input type=\"radio\" name=\"ds-s\">Live</label><label><input type=\"radio\" name=\"ds-s\">Expiring</label><label><input type=\"radio\" name=\"ds-s\">Expired</label></div>",
+			"css": ".ds-seg{display:inline-flex;gap:0.25rem;padding:0.2rem;border:1px solid var(--line);border-radius:calc(var(--radius) + 0.2rem);background:var(--panel);font-family:var(--sans);} .ds-seg label{position:relative;display:inline-flex;align-items:center;min-height:2.1rem;padding:0 0.75rem;border-radius:var(--radius);font-size:0.875rem;font-weight:560;color:var(--muted);cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out;} .ds-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;} .ds-seg label:hover{color:var(--ink);} .ds-seg label:has(input:checked){background:var(--surface);color:var(--ink);box-shadow:var(--shadow);} .ds-seg label:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:1px;}"
+		},
+		{
+			"name": "Status Badges",
+			"kind": "chip",
+			"refersTo": "badge-live",
+			"description": "Pill badges for live, expiring and expired. Always worded.",
+			"html": "<span class=\"ds-badge ds-live\">Live</span> <span class=\"ds-badge ds-expiring\">Expiring</span> <span class=\"ds-badge ds-expired\">Expired</span>",
+			"css": ".ds-badge{display:inline-flex;align-items:center;padding:0.05rem 0.5rem;border-radius:999px;font-family:var(--sans);font-size:0.75rem;font-weight:600;white-space:nowrap;} .ds-live{background:var(--stock);color:var(--stock-ink);} .ds-expiring{background:var(--warn-tint);color:var(--warn);} .ds-expired{background:var(--danger-tint);color:var(--void-ink);}"
+		},
+		{
+			"name": "Ticket",
+			"kind": "custom",
+			"refersTo": "ticket",
+			"description": "The signature component: a share link as an admission ticket with notches, a perforated stub, and a tear on revoke.",
+			"html": "<article class=\"ds-ticket\"><div class=\"ds-t-body\"><h3 class=\"ds-t-name\">Dad's phone</h3><p class=\"ds-t-venue\">Jellyfin</p><div class=\"ds-t-actions\"><button class=\"ds-t-btn\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 9h10v10H9zM5 15V5h10\"/></svg> Copy</button></div></div><div class=\"ds-t-stub\"><span class=\"ds-t-label\">Valid until</span><time class=\"ds-t-date\">Jan 7, 2027</time><span class=\"ds-t-rel\">in 4 weeks</span><span class=\"ds-t-serial\">No. o3KU4w27</span></div></article>",
+			"css": ".ds-ticket{--stub-w:7.5rem;--notch:0.55rem;--perf-x:calc(100% - var(--stub-w));--paper:var(--stock);display:grid;grid-template-columns:minmax(0,1fr) var(--stub-w);min-height:6rem;max-width:24rem;color:var(--stock-ink);font-family:var(--sans);mask:radial-gradient(circle var(--notch) at var(--perf-x) 0,#0000 97%,#000),radial-gradient(circle var(--notch) at var(--perf-x) 100%,#0000 97%,#000);mask-composite:intersect;} .ds-t-body,.ds-t-stub{background-color:var(--paper);} .ds-t-body{display:grid;align-content:start;gap:0.15rem;padding:0.85rem 1rem 0.9rem;min-width:0;} .ds-t-name{margin:0;font-size:1rem;font-weight:650;} .ds-t-venue{margin:0;font-size:0.875rem;opacity:0.85;} .ds-t-actions{display:flex;gap:0.5rem;margin-top:0.75rem;} .ds-t-btn{display:inline-flex;align-items:center;gap:0.4rem;min-height:2rem;padding:0 0.6rem;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;font-size:0.875rem;font-weight:560;cursor:pointer;} .ds-t-btn:hover{background:var(--panel);} .ds-t-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px;} .ds-t-stub{display:grid;white-space:nowrap;align-content:center;justify-items:start;gap:0.05rem;padding:0.85rem 0.9rem 0.85rem 1.1rem;background-image:repeating-linear-gradient(to bottom,var(--perf) 0 0.3rem,transparent 0.3rem 0.6rem);background-size:2px calc(100% - 2 * var(--notch) - 0.4rem);background-position:0 center;background-repeat:no-repeat;transform-origin:0 100%;transition:transform 200ms cubic-bezier(0.5,0,0.75,0),opacity 200ms ease-in;} .ds-t-label{font-size:0.6875rem;font-weight:650;letter-spacing:0.04em;text-transform:uppercase;opacity:0.8;} .ds-t-date{font-size:1rem;font-weight:650;font-variant-numeric:tabular-nums;} .ds-t-rel{font-size:0.8125rem;opacity:0.85;} .ds-t-serial{margin-top:0.4rem;font-family:var(--mono);font-size:0.75rem;opacity:0.75;} .ds-ticket.ds-voiding .ds-t-stub{transform:translate(0.4rem,0.9rem) rotate(9deg);opacity:0;} .ds-ticket.ds-voiding{--paper:var(--void-stock);color:var(--void-ink);}"
+		},
+		{
+			"name": "Rail Navigation",
+			"kind": "nav",
+			"refersTo": "rail-link-current",
+			"description": "Desktop ink-green rail. The phone uses a surface tab bar with the same four destinations.",
+			"html": "<nav class=\"ds-rail\" aria-label=\"Main\"><a class=\"ds-brand\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6zM15 5v2M15 11v2M15 17v2\"/></svg> Wicketgate</a><a class=\"ds-rail-link\" href=\"#\">Overview</a><a class=\"ds-rail-link\" href=\"#\" aria-current=\"page\">Links</a><a class=\"ds-rail-link\" href=\"#\">Origins</a><a class=\"ds-rail-link\" href=\"#\">Discover</a></nav>",
+			"css": ".ds-rail{display:grid;gap:0.15rem;width:14.5rem;padding:1.1rem 0.75rem;background:var(--rail);color:var(--rail-ink);font-family:var(--sans);} .ds-brand{display:flex;align-items:center;gap:0.55rem;padding:0.35rem 0.6rem;margin-bottom:1.35rem;font-size:1.0625rem;font-weight:680;letter-spacing:-0.01em;color:inherit;text-decoration:none;} .ds-brand svg{color:var(--rail-accent);} .ds-rail-link{display:flex;align-items:center;min-height:2.5rem;padding:0 0.7rem;border-radius:var(--radius);color:var(--rail-muted);font-weight:560;text-decoration:none;transition:background-color 150ms ease-out,color 150ms ease-out;} .ds-rail-link:hover{background:var(--rail-hover);color:var(--rail-ink);} .ds-rail-link[aria-current='page']{background:var(--rail-current);color:var(--rail-ink);} .ds-rail a:focus-visible{outline:2px solid var(--rail-accent);outline-offset:2px;}"
+		},
+		{
+			"name": "Notice",
+			"kind": "card",
+			"refersTo": "notice",
+			"description": "Inline warning or error. Amber tint for warnings, red tint for errors.",
+			"html": "<p class=\"ds-notice\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4l9 16H3zM12 10v4M12 17h.01\"/></svg>Showing the first 500 links.</p>",
+			"css": ".ds-notice{display:flex;gap:0.6rem;align-items:flex-start;margin:0;padding:0.75rem 0.9rem;border-radius:var(--radius);background:var(--warn-tint);color:var(--warn);font-family:var(--sans);font-size:0.875rem;} .ds-notice svg{flex:none;margin-top:0.15rem;}"
+		}
+	],
+	"narrative": {
+		"northStar": "The Ticket Roll",
+		"overview": "Every share link is an admission ticket torn from a roll. It has a name, a venue (the origin), a valid-until date, a serial and a stub. The owner issues tickets, reads them and voids them. Everything around the tickets is a plain working tool: a deep ink-green rail, a pale cool ground, flat panels and system type.\n\nThe ticket is the only ornamented object. It gets pale green stock, a dashed perforation, two punched notches and a stub that tears off when the link is revoked. Nothing else gets texture, illustration or decoration. Status is three colours: stock green for live, amber for expiring, ticket red for expired or voided. The screen stays calm, so a ticket that turns amber or red is easy to see.\n\nThe density suits one person with a handful of origins and a few dozen links. It is roomy on a desktop and works one-handed on a phone. Light and dark themes share one set of token names. Dark follows the system setting unless the owner picks a theme.",
+		"keyCharacteristics": [
+			"Share links are tickets at every width and on every page that shows them.",
+			"Saturated green appears only on things you can press.",
+			"Flat surfaces at rest. Shadows only on layers that float.",
+			"One system sans. Monospace only for machine data.",
+			"One stroke icon set on a 24px grid, drawn as inline SVG."
+		],
+		"rules": [
+			{
+				"name": "The Pressable Green Rule",
+				"body": "Saturated green (action) marks only what can be pressed or what is current in navigation. Tickets and the setup panel use the pale stock tint instead.",
+				"section": "colors"
+			},
+			{
+				"name": "The Status Triad Rule",
+				"body": "Live is stock green, expiring is amber, expired or voided is ticket red. Each status also carries a word or a date (stub label, badge text, relative time), so colour is never the only signal.",
+				"section": "colors"
+			},
+			{
+				"name": "The Serial Is Data Rule",
+				"body": "Monospace marks machine values the owner may copy or compare. It never styles prose or headings.",
+				"section": "typography"
+			},
+			{
+				"name": "The Stub Label Rule",
+				"body": "Small uppercase tracked text exists only as field labels on a ticket stub, the way a printed ticket labels its fields.",
+				"section": "typography"
+			},
+			{
+				"name": "The Flat Ticket Rule",
+				"body": "Tickets cast no shadow. They read as paper by their stock colour, notches and perforation.",
+				"section": "elevation"
+			}
+		],
+		"dos": [
+			"Do draw every share link as a ticket, on every page that lists links, at every width.",
+			"Do keep expiry, status and serial on the stub, and who, where and actions on the body.",
+			"Do keep action green for things that can be pressed, and the current phone tab.",
+			"Do pair every status colour with a word or a date.",
+			"Do put the primary \"New link\" button in the page head of every page.",
+			"Do use monospace with tabular figures for serials, URLs, hostnames, slugs and commands.",
+			"Do say what a destructive action really does in its confirm dialog, with Cancel as a quiet button and the action as danger.",
+			"Do style through classes and the tokens in `app.css`. The dashboard CSP has no `unsafe-inline`, so state changes go through class or attribute selectors."
+		],
+		"donts": [
+			"Don't use inline `style=` attributes or inline `<script>`. The CSP blocks them.",
+			"Don't show links as a table or as grey stat tiles over a grey table.",
+			"Don't put notches, perforations or paper texture on anything but a ticket.",
+			"Don't use small uppercase tracked labels anywhere but a ticket stub.",
+			"Don't fill large areas with action green. Pale stock is the tint for live things.",
+			"Don't add shadows to panels or tickets. Shadows belong to dialogs, toasts and the sign-in card.",
+			"Don't use icon fonts, emoji or glyph characters as icons. Add a path to the inline SVG set on its 24px grid.",
+			"Don't hide a destination behind a menu on phones. All four live in the tab bar."
+		]
+	}
+}
