@@ -37,7 +37,7 @@ You self-host services behind Cloudflare Tunnels with Access policies. Browser a
 
 - **Media apps** (Jellyfin, Plex, Navidrome clients) can't send service token headers
 - **Game library apps** (Daijishō, Lemuroid, RomM clients) just see a 403
-- **Home automation apps** can't reach Home Assistant behind Access
+- **Home automation scripts** can't reach Home Assistant's API behind Access
 - **Git clients** can't push to Gitea/Forgejo behind a tunnel
 - **RSS readers** can't fetch from Miniflux or FreshRSS
 - **Any app** that takes a "server URL" and nothing else
@@ -88,11 +88,13 @@ You run RomM and want to access your ROM library from Daijishō on your phone wh
 
 ### Home automation
 
-Home Assistant is behind a tunnel. You want the companion app to work remotely without exposing HA to the internet unprotected.
+Home Assistant is behind a tunnel. You want scripts or other tools to reach its API remotely without exposing HA to the internet unprotected.
+
+The companion app's login won't work through a share link. HA doesn't support being served under a path prefix like `/s/{key}/` ([home-assistant/core#21113](https://github.com/home-assistant/core/issues/21113)), so its login page can't load its scripts. What does work is HA's REST API and `/api/websocket` for clients that already have a long-lived access token.
 
 1. Add Home Assistant as an origin
-2. Generate a key for each family member's phone
-3. Each person gets their own URL. Revoke individually if a phone is lost.
+2. Generate a key for each script or tool
+3. Each one gets its own URL. Revoke it on its own if it leaks.
 
 ### Git hosting
 
@@ -486,13 +488,14 @@ Server URL: https://wicketgate.yourdomain.com/s/xK9mQ2vL8nP4wR7j/
 
 ### Home Assistant companion app
 
-In the companion app setup:
+The companion app can't log in through a share link. HA doesn't support being served under a path prefix ([home-assistant/core#21113](https://github.com/home-assistant/core/issues/21113)). Its login page at `/auth/authorize` loads assets from root paths like `/frontend_latest/...`, which aren't under `/s/{key}/`, so the page never renders.
 
-```
-External URL: https://wicketgate.yourdomain.com/s/xK9mQ2vL8nP4wR7j/
-```
+Clients that already hold a long-lived access token work fine. That covers scripts and integrations that call HA's API with `Authorization: Bearer`. REST calls and `/api/websocket` both pass through the proxy:
 
-WebSockets pass through the proxy, which the companion app needs for `/api/websocket`.
+```bash
+curl -H "Authorization: Bearer YOUR_HA_TOKEN" \
+  https://wicketgate.yourdomain.com/s/xK9mQ2vL8nP4wR7j/api/states
+```
 
 ### Navidrome / Subsonic clients
 
@@ -562,7 +565,7 @@ https://wicketgate.yourdomain.com/s/xK9mQ2vL8nP4wR7j/api/endpoint
 
 ### Browser bookmark
 
-Note: The proxy strips `Cookie` headers from requests and `Set-Cookie` from responses, so session-based web UIs (apps that require login) will not work through a bookmark. Wicketgate is best suited for API access or services that do not rely on cookies for session state.
+Note: The proxy strips `Cookie` headers from requests and `Set-Cookie` from responses, so session-based web UIs (apps that require login) will not work through a bookmark. Wicketgate is best suited for API access or services that do not rely on cookies for session state. Apps whose pages load assets from absolute root paths (Home Assistant is one) also won't render under `/s/{key}/`.
 
 For services that do work without cookies, you can bookmark the URL:
 
