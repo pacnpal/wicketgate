@@ -208,9 +208,9 @@ open `wrangler.jsonc` and uncomment/update the KV section:
 npx wrangler secret put ADMIN_SECRET
 # Paste a strong random string, e.g.: openssl rand -base64 32
 
-# Optional — for auto-discovering tunnel hostnames during deployment:
-export CF_API_TOKEN="your-api-token"
-export CF_ACCOUNT_ID="your-account-id"
+# Optional, for the Discover tab:
+npx wrangler secret put CF_API_TOKEN
+npx wrangler secret put CF_ACCOUNT_ID
 ```
 
 **Generating an ADMIN_SECRET:**
@@ -223,7 +223,7 @@ openssl rand -base64 32
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-**CF_API_TOKEN** is optional but required in your local terminal if you want to use the auto-discovery feature. This token is *compiled directly into the worker code* during deployment, allowing the dashboard to fetch tunnels dynamically at any time without exposing the token in your environment variables. To create one:
+**CF_API_TOKEN** is optional. Set it if you want the Discover tab to list your tunnel hostnames. To create one:
 1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
 2. Click **Create Token** -> **Create Custom Token**
 3. Under **Permissions**, select: `Account` | `Cloudflare Tunnel` | `Read`
@@ -292,9 +292,6 @@ Download both `src/worker.js` and `src/dashboard.html` from the [Wicketgate repo
 
 Your Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`.
 
-> [!WARNING]  
-> Because Wicketgate discovers tunnels securely at build-time to avoid exposing API credentials, the **Tunnel Discovery** feature is not available if you deploy via the cloud dashboard. You must deploy via the Wrangler CLI (Option A) to populate the Discover tab.
-
 #### Step 3: Create a KV namespace
 
 1. In the left sidebar of the Cloudflare dashboard, go to **Workers & Pages** → **KV**
@@ -320,6 +317,8 @@ Your Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`.
 | Variable name | Value | Required? |
 |---------------|-------|-----------|
 | `ADMIN_SECRET` | A strong random string (see below) | Yes* |
+| `CF_API_TOKEN` | Cloudflare API token with `Account` / `Cloudflare Tunnel` / `Read` (see [Option A Step 4](#step-4-set-secrets)) | No, only for the Discover tab |
+| `CF_ACCOUNT_ID` | Your Cloudflare account ID (dashboard home page, right sidebar) | No, only for the Discover tab |
 
 5. Click **Deploy** after adding all secrets
 
@@ -399,6 +398,8 @@ You need one service token per Access application. If multiple hostnames share a
 |----------|----------|-------------|
 | `ADMIN_SECRET` | Yes* | Password for the admin dashboard and API. Required unless `ALLOW_UNAUTH_ADMIN=true` is set. |
 | `ALLOW_UNAUTH_ADMIN` | No | Set to `"true"` to bypass built-in admin auth. **Only use when `/admin*` is protected by an external gate** (e.g., Cloudflare Access). |
+| `CF_API_TOKEN` | No | Cloudflare API token with `Account` / `Cloudflare Tunnel` / `Read`. Needed for the Discover tab. |
+| `CF_ACCOUNT_ID` | No | Your Cloudflare account ID. Needed for the Discover tab. |
 
 \* Required unless `ALLOW_UNAUTH_ADMIN=true` is explicitly set (external-gate mode only).
 
@@ -448,7 +449,7 @@ Configure services wicketgate can proxy to:
 
 ### Discover tab
 
-If you deployed Wicketgate via the Wrangler CLI with `CF_API_TOKEN` and `CF_ACCOUNT_ID` exported in your environment, they were compiled into your worker. This tab dynamically queries your Cloudflare Tunnels right now and lists every hostname it finds. For each hostname:
+This tab uses the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets to query your Cloudflare Tunnels and lists every hostname it finds. Set them with `npx wrangler secret put` or in the dashboard under **Variables and Secrets**. Without them the tab returns an error. For each hostname:
 
 - If it's already configured as an origin, it shows a "configured" badge
 - If not, click **Add as origin** to prefill the origin form — you just need to add the service token credentials
@@ -759,7 +760,7 @@ curl https://wicketgate.yourdomain.com/admin/discover \
   -H "Authorization: Bearer YOUR_ADMIN_SECRET"
 ```
 
-Requires `CF_API_TOKEN` and `CF_ACCOUNT_ID` to be set.
+Requires the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets. Returns 400 if either is missing.
 
 Response:
 
