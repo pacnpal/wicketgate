@@ -64,12 +64,20 @@ describe('GET /admin/access', () => {
 		expect(await (await call(withToken)).json()).toMatchObject({ state: 'unverified', app: 'Site' });
 	});
 
-	it('ignores a public override outside /admin, and says share links need sign-in too', async () => {
+	it('ignores a public override outside /admin, and knows it frees share links', async () => {
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{
 			name: 'Site', domain: 'links.example.com',
 			destinations: [{ type: 'public', uri: 'links.example.com', overrides: [{ behavior: 'public', path_pattern: '/s/*' }] }],
 		}] }));
-		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Site', coversShareLinks: true });
+		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Site', coversShareLinks: false });
+	});
+
+	it('says share links need sign-in when any app guards the whole host', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
+			{ name: 'Admin', domain: 'links.example.com/admin' },
+			{ name: 'Site', domain: 'links.example.com/*' },
+		] }));
+		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Admin', coversShareLinks: true });
 	});
 
 	it('doesn’t count /admin/* alone, since it leaves bare /admin out', async () => {
