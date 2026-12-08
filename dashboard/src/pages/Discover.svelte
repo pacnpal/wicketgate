@@ -12,7 +12,9 @@
 		error = '';
 		try {
 			const { data } = await api('GET', '/admin/discover');
-			hostnames = data.hostnames ?? [];
+			// A tunnel can route one hostname by path, and two tunnels can share one. List it once.
+			const seen = new Set();
+			hostnames = (data.hostnames ?? []).filter((h) => !seen.has(h.hostname) && seen.add(h.hostname));
 			warnings = data.warnings ?? [];
 			state = 'done';
 		} catch (e) {

@@ -119,7 +119,8 @@ export async function copyLink(key) {
 		await navigator.clipboard.writeText(shareUrl(key));
 		toast('Link copied');
 	} catch {
-		toast("Couldn't copy. Select the link and copy it yourself.", 'error');
+		// No clipboard access (denied, or not https): show the link so it can be copied by hand.
+		window.prompt("Couldn't copy automatically. Copy the link from here:", shareUrl(key));
 	}
 }
 
