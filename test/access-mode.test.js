@@ -18,3 +18,22 @@ describe('ALLOW_UNAUTH_ADMIN', () => {
 		expect(await (await get('https://wicketgate.someone.workers.dev/admin/auth-mode')).json()).toEqual({ authRequired: true });
 	});
 });
+
+describe('missing KV binding', () => {
+	const noKv = { ...env, WICKETGATE_KV: undefined };
+	const call = (auth) => worker.fetch(new Request('https://wicketgate.example.com/admin/origins', {
+		headers: { Accept: 'application/json', ...(auth && { Authorization: 'Bearer test-admin-secret' }) },
+	}), noKv, ctx);
+
+	it('asks for the secret before saying anything about setup', async () => {
+		const res = await call(false);
+		expect(res.status).toBe(401);
+		expect(await res.text()).not.toContain('KV');
+	});
+
+	it('explains the missing binding once signed in', async () => {
+		const res = await call(true);
+		expect(res.status).toBe(500);
+		expect((await res.json()).error).toContain('WICKETGATE_KV');
+	});
+});

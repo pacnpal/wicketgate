@@ -329,10 +329,6 @@ async function handleProxy(request, url, env) {
 // ═══════════════════════════════════════════════════════════════════
 
 async function handleAdmin(request, url, env) {
-	if (!env.WICKETGATE_KV) {
-		return secureJsonError(500, 'This Worker has no KV namespace bound as WICKETGATE_KV. Add the kv_namespaces block in wrangler.jsonc (see the README) and deploy again.');
-	}
-
 	// ── Auth ──
 	// Auth is required unless ALLOW_UNAUTH_ADMIN is explicitly set to "true".
 	// IMPORTANT: Only set ALLOW_UNAUTH_ADMIN=true when the /admin/* routes are
@@ -345,6 +341,11 @@ async function handleAdmin(request, url, env) {
 		}
 		const authResult = checkAdminAuth(request, env.ADMIN_SECRET);
 		if (authResult) return authResult; // Returns a Response on failure, null on success
+	}
+
+	// After auth, so an anonymous caller can't learn how the Worker is set up.
+	if (!env.WICKETGATE_KV) {
+		return secureJsonError(500, 'This Worker has no KV namespace bound as WICKETGATE_KV. Add the kv_namespaces block in wrangler.jsonc (see the README) and deploy again.');
 	}
 
 	const p = url.pathname;
