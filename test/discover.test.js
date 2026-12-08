@@ -21,12 +21,30 @@ function json(body, status = 200) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('GET /admin/discover', () => {
-	it('returns 400 JSON when the CF secrets are missing', async () => {
+	it('returns 400 JSON when the API token is missing', async () => {
 		const res = await discover({ ...env, CF_API_TOKEN: undefined, CF_ACCOUNT_ID: undefined });
 		expect(res.status).toBe(400);
-		const body = await res.json();
-		expect(body.error).toContain('CF_API_TOKEN');
-		expect(body.error).toContain('CF_ACCOUNT_ID');
+		expect((await res.json()).error).toContain('CF_API_TOKEN');
+	});
+
+	it('finds the account from the token when CF_ACCOUNT_ID is not set', async () => {
+		const seen = [];
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+			const url = String(input);
+			seen.push(url);
+			if (url.endsWith('/accounts?per_page=2')) return json({ success: true, result: [{ id: 'found-account' }] });
+			return json({ success: true, result: [], result_info: { total_pages: 1 } });
+		});
+		const res = await discover({ ...env, CF_API_TOKEN: 'test-token', CF_ACCOUNT_ID: undefined });
+		expect(res.status).toBe(200);
+		expect(seen.some((u) => u.includes('/accounts/found-account/cfd_tunnel'))).toBe(true);
+	});
+
+	it('asks for CF_ACCOUNT_ID when the token covers several accounts', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{ id: 'a' }, { id: 'b' }] }));
+		const res = await discover({ ...env, CF_API_TOKEN: 'test-token', CF_ACCOUNT_ID: undefined });
+		expect(res.status).toBe(400);
+		expect((await res.json()).error).toContain('CF_ACCOUNT_ID');
 	});
 
 	it('lists tunnel hostnames, flags configured ones and hides ingress services', async () => {

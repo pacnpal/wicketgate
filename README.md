@@ -201,7 +201,6 @@ npx wrangler secret put ADMIN_SECRET
 
 # Optional, for the Discover tab:
 npx wrangler secret put CF_API_TOKEN
-npx wrangler secret put CF_ACCOUNT_ID
 ```
 
 **Generating an ADMIN_SECRET:**
@@ -221,7 +220,7 @@ python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 4. Under **Account Resources**, select: `Include` | `Your Account Name`
 5. Click **Continue to summary** and **Create Token**
 
-**CF_ACCOUNT_ID** is on your Cloudflare dashboard home page, right sidebar.
+Wicketgate finds your account ID from the token, so you don't need to set it. The one exception is a token that covers more than one account: then also run `npx wrangler secret put CF_ACCOUNT_ID` with the ID of the account that runs your tunnels. It's on your Cloudflare dashboard home page, in the right sidebar.
 
 #### Step 5: Deploy
 
@@ -293,7 +292,7 @@ The Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`. The deploy al
 
 #### Step 2: Discover secrets (optional)
 
-For the Discover page, add `CF_API_TOKEN` and `CF_ACCOUNT_ID`. Go to **Workers & Pages** → your Worker → **Settings** → **Variables and Secrets** → **Add**, and choose **Secret** as the type. [Option A Step 4](#step-4-set-secrets) explains which permission the token needs and where to find your account ID.
+For the Discover page, add a `CF_API_TOKEN` secret. Go to **Workers & Pages** → your Worker → **Settings** → **Variables and Secrets** → **Add**, and choose **Secret** as the type. [Option A Step 4](#step-4-set-secrets) explains which permission the token needs. Wicketgate finds the account ID from the token.
 
 #### Step 3: Custom domain (recommended)
 
@@ -357,7 +356,7 @@ You need one service token per Access application. If multiple hostnames share a
 | `ADMIN_SECRET` | Yes* | Password for the admin dashboard and API. Required unless `ALLOW_UNAUTH_ADMIN=true` is set. |
 | `ALLOW_UNAUTH_ADMIN` | No | Set to `"true"` to bypass built-in admin auth. **Only use when `/admin*` is protected by an external gate** (e.g., Cloudflare Access). |
 | `CF_API_TOKEN` | No | Cloudflare API token with `Account` / `Cloudflare Tunnel` / `Read`. Needed for the Discover tab. |
-| `CF_ACCOUNT_ID` | No | Your Cloudflare account ID. Needed for the Discover tab. |
+| `CF_ACCOUNT_ID` | No | Your Cloudflare account ID. Only needed when `CF_API_TOKEN` covers more than one account. |
 
 \* Required unless `ALLOW_UNAUTH_ADMIN=true` is explicitly set (external-gate mode only).
 
@@ -428,7 +427,7 @@ To change an origin's hostname, name or service token, click **Edit**. Leave bot
 
 ### Discover
 
-This page uses the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets to read your Cloudflare Tunnels. Click **Scan tunnels** to list every hostname it finds. Without those secrets the scan shows an error. For each hostname:
+This page uses the `CF_API_TOKEN` Worker secret to read your Cloudflare Tunnels, and finds your account from it. Click **Scan tunnels** to list every hostname it finds. Without those secrets the scan shows an error. For each hostname:
 
 - If it's already an origin, it shows **Added**
 - If not, click **Add as origin** to fill in the origin form. You just add the service token.
@@ -745,7 +744,7 @@ curl https://wicketgate.yourdomain.com/admin/discover \
   -H "Authorization: Bearer YOUR_ADMIN_SECRET"
 ```
 
-Requires the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets. Returns 400 if either is missing.
+Requires the `CF_API_TOKEN` Worker secret, and returns 400 without it. The account comes from `CF_ACCOUNT_ID` if set, otherwise from the token. A token that covers more than one account also returns 400 until `CF_ACCOUNT_ID` is set.
 
 Response:
 

@@ -7,7 +7,7 @@
  * 2. Secrets:
  *    npx wrangler secret put ADMIN_SECRET           # required (or set ALLOW_UNAUTH_ADMIN=true)
  *    npx wrangler secret put CF_API_TOKEN      # optional, for discovery
- *    npx wrangler secret put CF_ACCOUNT_ID     # optional, for discovery
+ *    npx wrangler secret put CF_ACCOUNT_ID     # only if the token spans several accounts
  *
  * 3. Deploy:      npx wrangler deploy  (or the Deploy to Cloudflare button)
  *

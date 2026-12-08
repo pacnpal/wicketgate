@@ -14,7 +14,7 @@
  *   ADMIN_SECRET        - Required for admin dashboard / API unless ALLOW_UNAUTH_ADMIN is set
  *   ALLOW_UNAUTH_ADMIN  - Set to "true" to skip built-in auth (only when /admin/* is externally gated)
  *   CF_API_TOKEN        - Cloudflare API Token for Discover tab (set as Worker Secret)
- *   CF_ACCOUNT_ID       - Cloudflare Account ID for Discover tab (set as Worker Secret)
+ *   CF_ACCOUNT_ID       - Optional. Only needed when CF_API_TOKEN covers more than one account
  *
  * The admin dashboard is the Svelte app in dashboard/, built into dist/admin and
  * served from the ASSETS binding at /admin.
@@ -761,9 +761,36 @@ async function deleteKey(key, env) {
 
 // ─── Tunnel discovery ───────────────────────────────────────────────
 
+// A Worker can't call the Cloudflare API as its own account, so discovery needs a token.
+// The account ID it can work out: a token scoped to one account lists only that account.
+async function resolveAccountId(env) {
+	if (env.CF_ACCOUNT_ID) return { id: env.CF_ACCOUNT_ID };
+	const abort = new AbortController();
+	const timer = setTimeout(() => abort.abort(), DISCOVER_TIMEOUT_MS);
+	try {
+		const res = await fetch('https://api.cloudflare.com/client/v4/accounts?per_page=2', {
+			headers: { 'Authorization': `Bearer ${env.CF_API_TOKEN}` },
+			signal: abort.signal,
+		});
+		if (res.status === 401 || res.status === 403) return { error: secureJsonError(403, 'Cloudflare refused the API token.') };
+		if (!res.ok) return { error: secureJsonError(502, `Accounts API error (HTTP ${res.status}).`) };
+		const accounts = (await res.json())?.result ?? [];
+		if (accounts.length === 1) return { id: accounts[0].id };
+		if (accounts.length === 0) return { error: secureJsonError(403, 'The API token can’t see any account. Give it Account, Cloudflare Tunnel, Read.') };
+		return { error: secureJsonError(400, 'The API token covers more than one account. Set the CF_ACCOUNT_ID secret to pick one.') };
+	} catch (e) {
+		return { error: secureJsonError(502, e?.name === 'AbortError' ? 'Accounts API timed out. Try again later.' : 'Accounts API error.') };
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 async function discoverTunnels(request, env) {
-	if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID)
-		return secureJsonError(400, 'Discovery needs the CF_API_TOKEN and CF_ACCOUNT_ID Worker secrets.');
+	if (!env.CF_API_TOKEN)
+		return secureJsonError(400, 'Discovery needs the CF_API_TOKEN Worker secret.');
+	const account = await resolveAccountId(env);
+	if (account.error) return account.error;
+	const accountId = account.id;
 
 	try {
 		// Fetch all pages of tunnels. A single AbortController is shared across all
@@ -781,14 +808,14 @@ async function discoverTunnels(request, env) {
 				let tunnelsData;
 				try {
 					const tunnelsRes = await fetch(
-						`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/cfd_tunnel?is_deleted=false&page=${page}&per_page=${perPage}`,
+						`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/cfd_tunnel?is_deleted=false&page=${page}&per_page=${perPage}`,
 						{ headers: { 'Authorization': `Bearer ${env.CF_API_TOKEN}` }, signal: tunnelAbort.signal }
 					);
 					if (!tunnelsRes.ok) {
 						if (tunnelsRes.status === 429)
 							return secureJsonError(502, 'Tunnel API rate limit reached. Try again later.');
 						if (tunnelsRes.status === 403 || tunnelsRes.status === 401)
-							return secureJsonError(403, 'Invalid Cloudflare API Token or Account ID.');
+							return secureJsonError(403, 'Cloudflare refused the API token or account ID.');
 						return secureJsonError(502, `Tunnel API error (HTTP ${tunnelsRes.status}).`);
 					}
 					// Parse the body inside the try block so the abort signal covers body delivery,
@@ -855,7 +882,7 @@ async function discoverTunnels(request, env) {
 							const cfgTimer = setTimeout(() => cfgAbort.abort(), DISCOVER_TIMEOUT_MS);
 							try {
 								const cfgRes = await fetch(
-									`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/cfd_tunnel/${encodeURIComponent(tunnel.id)}/configurations`,
+									`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/cfd_tunnel/${encodeURIComponent(tunnel.id)}/configurations`,
 									{
 										headers: { 'Authorization': `Bearer ${env.CF_API_TOKEN}` },
 										// Combine per-tunnel and phase signals so the phase deadline can abort
