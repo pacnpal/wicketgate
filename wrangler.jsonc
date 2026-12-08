@@ -1,16 +1,15 @@
 /**
  * Wicketgate
  *
- * 1. Create KV:   npx wrangler kv namespace create WICKETGATE_KV
- *    Paste the ID below. Or uncomment the block with no "id" line and
- *    Wrangler creates the namespace on the first deploy.
+ * 1. KV:          nothing to do. The first deploy creates the namespace and
+ *                  binds it. To use one you already have, add its "id" below.
  *
  * 2. Secrets:
  *    npx wrangler secret put ADMIN_SECRET           # required (or set ALLOW_UNAUTH_ADMIN=true)
  *    npx wrangler secret put CF_API_TOKEN      # optional, for discovery
  *    npx wrangler secret put CF_ACCOUNT_ID     # optional, for discovery
  *
- * 3. Deploy:      npx wrangler deploy
+ * 3. Deploy:      npx wrangler deploy  (or the Deploy to Cloudflare button)
  *
  * 4. Custom domain + Access policy on /admin* (see README)
  */
@@ -48,16 +47,24 @@
 		"run_worker_first": true
 	},
 
+	// Serve on <name>.<subdomain>.workers.dev. Say so outright: once "routes" is set,
+	// Wrangler would otherwise turn workers.dev off on the next deploy.
+	"workers_dev": true,
+	// Per-version preview URLs stay off. They'd be a second address for /admin that
+	// an Access policy on your own domain doesn't cover.
+	"preview_urls": false,
+
+	// No "id": the first deploy creates the namespace and binds it, from the CLI or the
+	// Deploy to Cloudflare button. To reuse a namespace, add "id": "<namespace id>".
+	"kv_namespaces": [
+		{
+			"binding": "WICKETGATE_KV"
+		}
+	],
+
 	// "vars": {
 	//   "ALLOW_UNAUTH_ADMIN": "true"   // uncomment only when /admin* is externally gated (e.g. Cloudflare Access)
 	// },
-	//
-	// "kv_namespaces": [
-	//   {
-	//     "binding": "WICKETGATE_KV",
-	//     "id": "YOUR_KV_NAMESPACE_ID_HERE"   // paste the ID from step 1, then uncomment
-	//   }
-	// ],
 	//
 	// "routes": [
 	//   {

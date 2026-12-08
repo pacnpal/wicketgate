@@ -177,36 +177,20 @@ npm install
 
 This installs Wrangler and the tools that build the dashboard.
 
-#### Step 3: Create a KV namespace
+#### Step 3: KV namespace
 
-```bash
-npx wrangler kv namespace create WICKETGATE_KV
-```
+Nothing to do. `wrangler.jsonc` declares the `WICKETGATE_KV` binding with no `id`, so the first `npm run deploy` creates the namespace and binds it. Later deploys keep using it.
 
-You'll see output like:
-
-```
-🌀 Creating namespace with title "wicketgate-WICKETGATE_KV"
-✨ Success!
-Add the following to your configuration file in your kv_namespaces array:
-[[kv_namespaces]]
-binding = "WICKETGATE_KV"
-id = "abc123def456..."
-```
-
-open `wrangler.jsonc` and uncomment/update the KV section:
+To reuse a namespace you already have, add its ID to the block:
 
 ```jsonc
 	"kv_namespaces": [
 	  {
 	    "binding": "WICKETGATE_KV",
-	    "id": "abc123def456..."    // ← paste your actual ID here
+	    "id": "abc123def456..."
 	  }
 	],
 ```
-
-> [!TIP]
-> If `wrangler login` or the creation command gets stuck in your terminal, you can easily create the namespace directly from the Cloudflare Dashboard! In the left sidebar, go to **Workers & Pages** → **KV**, click **Create a namespace**, name it `WICKETGATE_KV`, and grab the ID from there to paste into your config.
 
 #### Step 4: Set secrets
 
@@ -302,30 +286,16 @@ openssl rand -base64 32
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-The Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`, but it has nowhere to keep origins and links yet. Until you finish Step 2, every request gets a "WICKETGATE_KV namespace is not bound" error.
-
-#### Step 2: Add the KV namespace
-
-In your new repository, open `wrangler.jsonc`, uncomment the `kv_namespaces` block, and delete its `id` line:
-
-```jsonc
-	"kv_namespaces": [
-	  {
-	    "binding": "WICKETGATE_KV"
-	  }
-	],
-```
-
-Commit and push. On that deploy, Wrangler creates the namespace and binds it to the Worker. It stays bound on later deploys.
+The Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`. The deploy also created the `WICKETGATE_KV` namespace and bound it, so the dashboard works straight away.
 
 > [!IMPORTANT]
 > Add the binding in `wrangler.jsonc`, not in the Worker's settings in the dashboard. Every push deploys from your repository, and Wrangler treats `wrangler.jsonc` as the source of truth, so a binding added only in the dashboard can be dropped on the next deploy. The same goes for `vars` and `routes`. Secrets are safe: deploys leave them alone.
 
-#### Step 3: Discover secrets (optional)
+#### Step 2: Discover secrets (optional)
 
 For the Discover page, add `CF_API_TOKEN` and `CF_ACCOUNT_ID`. Go to **Workers & Pages** → your Worker → **Settings** → **Variables and Secrets** → **Add**, and choose **Secret** as the type. [Option A Step 4](#step-4-set-secrets) explains which permission the token needs and where to find your account ID.
 
-#### Step 4: Custom domain (recommended)
+#### Step 3: Custom domain (recommended)
 
 Follow [Option A Step 6](#step-6-custom-domain-recommended). If you use the `routes` block, edit `wrangler.jsonc` in your repository and push, instead of running `npm run deploy`.
 
@@ -337,7 +307,7 @@ The dashboard requires authentication. You can either use Wicketgate's built-in 
 
 **Default mode — ADMIN_SECRET (required when `ALLOW_UNAUTH_ADMIN` is not `true`):**
 
-Set an `ADMIN_SECRET` following the instructions in your chosen installation option above (Option A Step 4, or Option B Step 1). This secret will be required to access `/admin` and `/admin/*` as long as `ALLOW_UNAUTH_ADMIN` is not set to `"true"`.
+Set an `ADMIN_SECRET` following the instructions in your chosen installation option above (Option A Step 4, or Option B Step 1). This is how the dashboard is protected right after a deploy. Neither the Deploy button nor Wrangler can create an Access policy, so adding one is up to you. This secret will be required to access `/admin` and `/admin/*` as long as `ALLOW_UNAUTH_ADMIN` is not set to `"true"`.
 
 **Alternative mode — Cloudflare Access (external gate with `ALLOW_UNAUTH_ADMIN=true`):**
 
@@ -359,7 +329,9 @@ If you're using a custom domain, you can put the dashboard behind Cloudflare Acc
 
 Now `/admin` and `/admin/*` require your Cloudflare login, while `/s/*` stays open for clients.
 
-**Important**: Do NOT put an Access policy on the root domain or `/s/*` — that would block client requests.
+The policy covers your own domain only. On the `workers.dev` address, the dashboard still asks for `ADMIN_SECRET`, even with `ALLOW_UNAUTH_ADMIN=true`, so keep that secret set. To take the dashboard off `workers.dev` entirely, set `"workers_dev": false` in `wrangler.jsonc`.
+
+**Important**: Do NOT put an Access policy on the root domain or `/s/*` — that would block client requests. For the same reason, don't use the Worker's own **Access** tab ("Protect this Worker behind Access"). It covers every path, share links included.
 
 ### Step 8: Create a service token
 

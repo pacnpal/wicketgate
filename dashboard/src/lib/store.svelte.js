@@ -69,18 +69,19 @@ export async function start() {
 	}
 }
 
-// Returns an error message, or '' when the secret works.
+// Returns { error, wrongSecret }. error is '' when the secret works.
 export async function signIn(secret) {
 	adminSecret = secret;
 	try {
 		await api('GET', '/admin/origins');
 	} catch (e) {
 		adminSecret = '';
-		return e.status === 401 ? "That secret doesn't match ADMIN_SECRET." : e.message;
+		if (e.status === 401) return { error: "That secret doesn't match ADMIN_SECRET.", wrongSecret: true };
+		return { error: e.message, wrongSecret: false };
 	}
 	app.signedIn = true;
 	await refresh();
-	return '';
+	return { error: '', wrongSecret: false };
 }
 
 export function signOut() {

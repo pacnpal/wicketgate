@@ -5,12 +5,14 @@
 	let secret = $state('');
 	let busy = $state(false);
 	let error = $state('');
+	// Only a rejected secret marks the field. A setup error isn't the field's fault.
+	let wrongSecret = $state(false);
 
 	async function submit(e) {
 		e.preventDefault();
 		if (!secret.trim()) return;
 		busy = true;
-		error = await signIn(secret.trim());
+		({ error, wrongSecret } = await signIn(secret.trim()));
 		busy = false;
 	}
 </script>
@@ -26,7 +28,7 @@
 				type="password"
 				bind:value={secret}
 				autocomplete="current-password"
-				aria-invalid={error ? 'true' : undefined}
+				aria-invalid={wrongSecret ? 'true' : undefined}
 				aria-describedby="login-hint"
 				autofocus
 			/>
