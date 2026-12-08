@@ -21,13 +21,14 @@ h1{font-size:20px;font-weight:600;margin-bottom:4px}
 h2{font-size:15px;font-weight:600;margin-bottom:12px}
 .subtitle{color:var(--text2);font-size:13px;margin-bottom:28px}
 label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;font-weight:500}
-input[type="text"],input[type="password"],select{
+input[type="text"],input[type="password"],input[type="date"],select{
   width:100%;padding:10px 12px;background:var(--surface);border:1px solid var(--border);
   border-radius:var(--radius);color:var(--text);font-size:14px;font-family:var(--sans);outline:none;transition:border-color .15s;
 }
 input:focus,select:focus{border-color:var(--accent)}
 input:disabled{opacity:.5;cursor:not-allowed}
 input::placeholder{color:#555}
+input[type="date"]{color-scheme:dark}
 select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239a9da6'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
 select option{background:var(--surface);color:var(--text)}
 .row{display:flex;gap:10px;align-items:flex-end}
@@ -48,6 +49,7 @@ button{padding:10px 16px;border-radius:var(--radius);border:none;font-size:13px;
 .section-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .badge{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:500}
 .badge-active{background:var(--success-dim);color:var(--success)}
+.badge-expired{background:var(--warn-dim);color:var(--warn)}
 .badge-origin{background:var(--accent-dim);color:var(--accent);font-family:var(--mono);font-size:10px}
 .key-name{font-weight:600;font-size:14px}
 .key-meta{font-size:12px;color:var(--text2);margin-top:2px}
@@ -134,6 +136,10 @@ details summary:hover{color:var(--text)}
           <div class="field">
             <label for="key-origin">Service</label>
             <select id="key-origin"><option value="">Loading...</option></select>
+          </div>
+          <div class="field">
+            <label for="key-expires">Expires (optional)</label>
+            <input type="date" id="key-expires">
           </div>
         </div>
         <button class="btn-primary" id="create-key-btn">Generate link</button>
@@ -232,6 +238,10 @@ details summary:hover{color:var(--text)}
   var authRequired = true;
 
   // Check if the worker requires built-in auth
+  // Earliest pickable expiry is today (local), which still leaves the rest of the day.
+  var today = new Date();
+  document.getElementById('key-expires').min = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+
   (async function init() {
     try {
       var res = await fetch(BASE + '/admin/auth-mode');
@@ -441,11 +451,13 @@ details summary:hover{color:var(--text)}
       card.className = 'card';
       var created = k.created ? new Date(k.created).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Unknown';
       var shareUrl = BASE + '/s/' + encodeURIComponent(k.key) + '/';
+      var expired = k.expires && new Date(k.expires) <= new Date();
+      var expiresText = k.expires ? ' &middot; ' + (expired ? 'Expired ' : 'Expires ') + esc(new Date(k.expires).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) : '';
 
       // Header
       var header = document.createElement('div');
       header.style.cssText = 'display:flex;justify-content:space-between;align-items:center';
-      header.innerHTML = '<div><div class="key-name">' + esc(k.name || 'unnamed') + '</div><div class="key-meta">Created ' + esc(created) + ' &middot; <span class="badge badge-origin">' + esc(k.origin) + '</span></div></div><span class="badge badge-active">active</span>';
+      header.innerHTML = '<div><div class="key-name">' + esc(k.name || 'unnamed') + '</div><div class="key-meta">Created ' + esc(created) + ' &middot; <span class="badge badge-origin">' + esc(k.origin) + '</span>' + expiresText + '</div></div>' + (expired ? '<span class="badge badge-expired">expired</span>' : '<span class="badge badge-active">active</span>');
       card.appendChild(header);
 
       // URL
@@ -480,9 +492,12 @@ details summary:hover{color:var(--text)}
     var name = document.getElementById('key-name').value.trim() || 'unnamed';
     var origin = document.getElementById('key-origin').value;
     if (!origin) { toast('Select a service.', true); return; }
+    // A picked date means the link works through the end of that day, in this browser's time zone.
+    var expiresDate = document.getElementById('key-expires').value;
+    var expires = expiresDate ? new Date(expiresDate + 'T23:59:59').toISOString() : undefined;
     var btn = this; btn.disabled = true; btn.textContent = 'Generating...';
     try {
-      var res = await api('POST', '/admin/keys', { name: name, origin: origin });
+      var res = await api('POST', '/admin/keys', { name: name, origin: origin, expires: expires });
       if (!res.ok) { toast(res.data.error || 'Failed', true); return; }
       var shareUrl = BASE + '/s/' + encodeURIComponent(res.data.key) + '/';
       var cr = document.getElementById('created-result');
@@ -498,6 +513,7 @@ details summary:hover{color:var(--text)}
       copyBtn.addEventListener('click', function() { copyToClipboard(shareUrl); });
       cr.appendChild(copyBtn);
       document.getElementById('key-name').value = '';
+      document.getElementById('key-expires').value = '';
       await fetchKeys();
       toast('Access key created for "' + name + '"');
     } catch(e) { toast('Network error', true); }
@@ -505,7 +521,7 @@ details summary:hover{color:var(--text)}
   });
 
   async function revokeKey(key, name) {
-    if (!confirm('Revoke access for "' + name + '"?\n\nTheir link will stop working immediately.')) return;
+    if (!confirm('Revoke access for "' + name + '"?\n\nTheir link stops working within about a minute.')) return;
     try {
       var res = await api('DELETE', '/admin/keys/' + encodeURIComponent(key));
       if (res.ok) { toast('Access revoked'); await fetchKeys(); }

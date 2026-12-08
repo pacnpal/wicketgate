@@ -8,7 +8,7 @@
  *
  * KV schema (WICKETGATE_KV namespace):
  *   origin:{slug}  → { hostname, serviceTokenId, serviceTokenSecret, label }
- *   key:{key}      → { name, origin, created }
+ *   key:{key}      → { name, origin, created, expires? }
  *
  * Secrets:
  *   ADMIN_SECRET        - Required for admin dashboard / API unless ALLOW_UNAUTH_ADMIN is set
@@ -25,6 +25,7 @@ const MAX_HOSTNAME_LENGTH = 253;
 const MAX_NAME_LENGTH = 100;
 const MAX_REQUEST_BODY = 8192; // 8KB for admin API bodies
 const KEY_BYTES = 32; // 256-bit entropy
+const KEY_MIN_LIFETIME_MS = 5 * 60_000; // Shortest allowed key expiry. KV's own expiration needs at least 60 s.
 const LIST_MAX_ENTRIES = 500; // Max entries returned per list call (origins or keys)
 const LIST_BATCH_SIZE = 50;   // KV reads are issued in sequential batches to stay within Worker limits
 const DELETE_MAX_PAGES = 20;  // Max KV pages scanned per deleteOrigin call (20 × 500 = 10,000 keys).
@@ -176,7 +177,8 @@ async function handleProxy(request, url, env) {
 
 	// Look up the key
 	const keyData = await kvGetJson(env.WICKETGATE_KV, `key:${opaqueKey}`);
-	if (!keyData) {
+	// KV also deletes the key when it expires, but an edge-cached read can outlive that.
+	if (!keyData || (keyData.expires && Date.parse(keyData.expires) <= Date.now())) {
 		return secureJsonError(403, 'Access denied.');
 	}
 
@@ -222,6 +224,14 @@ async function handleProxy(request, url, env) {
 		redirect: 'manual',
 	});
 
+	// Every return below goes through done(), which writes one line per request to Workers Logs
+	// with the status the client actually gets, so the owner can see which links are in use.
+	// The 8-character prefix matches the dashboard's keyPrefix.
+	const done = (res) => {
+		console.log(JSON.stringify({ event: 'proxy', key: opaqueKey.slice(0, 8), name: keyData.name, origin: keyData.origin, method: request.method, status: res.status }));
+		return res;
+	};
+
 	// Abort the upstream fetch if it takes longer than PROXY_TIMEOUT_MS to prevent
 	// the Worker from hanging until the 30-second CPU limit is reached.
 	const proxyAbort = new AbortController();
@@ -258,14 +268,14 @@ async function handleProxy(request, url, env) {
 				} else {
 					// External Location: strip for 2xx, block 3xx to prevent unresolvable redirect
 					if (response.status >= 300 && response.status < 400) {
-						return secureJsonError(502, 'Service unavailable.');
+						return done(secureJsonError(502, 'Service unavailable.'));
 					}
 					responseHeaders.delete('location');
 				}
 			} catch {
 				// Malformed Location: strip for 2xx, block 3xx
 				if (response.status >= 300 && response.status < 400) {
-					return secureJsonError(502, 'Service unavailable.');
+					return done(secureJsonError(502, 'Service unavailable.'));
 				}
 				responseHeaders.delete('location');
 			}
@@ -288,19 +298,19 @@ async function handleProxy(request, url, env) {
 		// Workers only allows a 101 when the Response carries the socket.
 		// A 101 with no socket can't be relayed, so fail closed.
 		if (response.status === 101) {
-			if (!response.webSocket) return secureJsonError(502, 'Service unavailable.');
-			return new Response(null, { status: 101, webSocket: response.webSocket, headers: responseHeaders });
+			if (!response.webSocket) return done(secureJsonError(502, 'Service unavailable.'));
+			return done(new Response(null, { status: 101, webSocket: response.webSocket, headers: responseHeaders }));
 		}
 
-		return new Response(response.body, {
+		return done(new Response(response.body, {
 			status: response.status,
 			statusText: response.statusText,
 			headers: responseHeaders,
-		});
+		}));
 	} catch (err) {
 		if (err?.name === 'AbortError')
-			return secureJsonError(504, 'Gateway timeout.');
-		return secureJsonError(502, 'Service unavailable.');
+			return done(secureJsonError(504, 'Gateway timeout.'));
+		return done(secureJsonError(502, 'Service unavailable.'));
 	} finally {
 		// Always clear the abort timer regardless of outcome — covers the success path,
 		// fetch errors, header-processing exceptions, and early redirect returns.
@@ -679,6 +689,7 @@ async function listKeys(env) {
 			name: data?.name,
 			origin: data?.origin,
 			created: data?.created,
+			expires: data?.expires,
 		};
 	});
 	return adminJsonResponse(200, { keys: results, hasMore });
@@ -697,19 +708,30 @@ async function createKey(request, env) {
 	if (origin.length > MAX_SLUG_LENGTH || !SLUG_RE.test(origin))
 		return secureJsonError(400, 'Origin must be a valid slug (lowercase alphanumeric with hyphens).');
 
+	// Optional expiry: an ISO 8601 date. Missing, null or '' means the key never expires.
+	let expiresMs;
+	if (body.expires !== undefined && body.expires !== null && body.expires !== '') {
+		expiresMs = typeof body.expires === 'string' ? Date.parse(body.expires) : NaN;
+		if (!Number.isFinite(expiresMs))
+			return secureJsonError(400, 'expires must be an ISO 8601 date.');
+		if (expiresMs < Date.now() + KEY_MIN_LIFETIME_MS)
+			return secureJsonError(400, 'expires must be at least 5 minutes in the future.');
+	}
+	const expires = expiresMs === undefined ? undefined : new Date(expiresMs).toISOString();
+
 	if (!(await env.WICKETGATE_KV.get(`origin:${origin}`)))
 		return secureJsonError(400, 'Origin does not exist.');
 
 	const key = generateKey();
 	try {
 		await env.WICKETGATE_KV.put(`key:${key}`, JSON.stringify({
-			name, origin, created: new Date().toISOString(),
-		}));
+			name, origin, created: new Date().toISOString(), expires,
+		}), expires ? { expiration: Math.ceil(expiresMs / 1000) } : undefined);
 	} catch (e) {
 		return secureJsonError(500, 'Service unavailable.');
 	}
 
-	return adminJsonResponse(201, { key, name, origin });
+	return adminJsonResponse(201, { key, name, origin, expires });
 }
 
 async function deleteKey(key, env) {
