@@ -441,7 +441,7 @@ details summary:hover{color:var(--text)}
       cr.classList.add('show');
       cr.innerHTML = '';
       var hr = document.createElement('hr'); hr.className = 'divider'; cr.appendChild(hr);
-      var warn = document.createElement('div'); warn.className = 'warning'; warn.textContent = 'This link contains the access key. Save it now \u2014 it won\u0027t be shown again.'; cr.appendChild(warn);
+      var warn = document.createElement('div'); warn.className = 'warning'; warn.textContent = 'This link contains the access key. Send it to the person who needs access. It also appears in the key list.'; cr.appendChild(warn);
       cr.appendChild(makeUrlBox('Share this link', shareUrl));
       var copyBtn = document.createElement('button');
       copyBtn.className = 'btn-primary btn-sm';
