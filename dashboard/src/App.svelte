@@ -47,6 +47,13 @@
 
 	const dark = $derived(effectiveTheme() === 'dark');
 
+	const RAIL_KEY = 'wicketgate.rail';
+	let collapsed = $state(localStorage.getItem(RAIL_KEY) === 'collapsed');
+	function toggleRail() {
+		collapsed = !collapsed;
+		localStorage.setItem(RAIL_KEY, collapsed ? 'collapsed' : 'open');
+	}
+
 	function closeConfirm(result) {
 		app.confirm?.resolve(result);
 		app.confirm = null;
@@ -59,7 +66,7 @@
 	<ul class={cls}>
 		{#each Object.entries(PAGES) as [name, p] (name)}
 			<li>
-				<a href="#/{name}" aria-current={route.name === name ? 'page' : undefined}>
+				<a href="#/{name}" aria-current={route.name === name ? 'page' : undefined} title={collapsed && cls === 'links' ? p.title : undefined}>
 					<Icon name={p.icon} size={20} />
 					<span>{p.title}</span>
 				</a>
@@ -86,11 +93,17 @@
 {:else if !app.signedIn}
 	<Login />
 {:else}
-	<div class="shell">
+	<div class="shell" class:collapsed>
 		<nav class="rail" aria-label="Main">
-			<a class="brand" href="#/"><Icon name="ticket" size={22} /> Wicketgate</a>
+			<a class="brand" href="#/" title={collapsed ? 'Wicketgate' : undefined}><Icon name="ticket" size={22} /> <span class="brand-name">Wicketgate</span></a>
 			{@render nav('links')}
-			<div class="rail-foot">{@render utilities()}</div>
+			<div class="rail-foot">
+				<button class="util" type="button" onclick={toggleRail} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : undefined}>
+					<Icon name="sidebar" />
+					<span class="util-label">Collapse</span>
+				</button>
+				{@render utilities()}
+			</div>
 		</nav>
 
 		<header class="topbar">
@@ -191,6 +204,13 @@
 	.links a[aria-current='page'] :global(svg) { color: var(--rail-accent); }
 	.rail-foot { margin-top: auto; display: grid; gap: 0.15rem; }
 	.rail :focus-visible { outline-color: var(--rail-accent); }
+
+	.shell.collapsed { grid-template-columns: 4.25rem minmax(0, 1fr); }
+	.collapsed .rail { padding-inline: 0.5rem; }
+	.collapsed .rail :is(.brand, .links a, .util) { justify-content: center; padding-inline: 0; }
+	.collapsed .rail :is(.brand-name, .links span, .util-label) {
+		position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+	}
 
 	.topbar { display: none; }
 	.tabbar { display: none; }

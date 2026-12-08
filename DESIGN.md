@@ -197,6 +197,7 @@ components:
     backgroundColor: "{colors.rail}"
     textColor: "{colors.rail-muted}"
     width: "14.5rem"
+    widthCollapsed: "4.25rem"
   rail-link-current:
     backgroundColor: "{colors.rail-current}"
     textColor: "{colors.rail-ink}"
@@ -292,7 +293,7 @@ Cool green-tinted neutrals around a single action green, with amber and red kept
 
 ## Layout
 
-Desktop is a two-column grid: a sticky 14.5rem rail and a main column capped at 78rem. Main padding is 1.75rem on top and 1.25rem to 2.75rem at the sides (clamped on 3vw). Every page opens with a page head: the title on the left and the "New link" primary button on the right. Origins adds "Add origin" beside it. Pages stack their sections in a grid with 1rem gaps, or 2rem on Overview.
+Desktop is a two-column grid: a sticky 14.5rem rail (4.25rem when collapsed) and a main column capped at 78rem. Main padding is 1.75rem on top and 1.25rem to 2.75rem at the sides (clamped on 3vw). Every page opens with a page head: the title on the left and the "New link" primary button on the right. Origins adds "Add origin" beside it. Pages stack their sections in a grid with 1rem gaps, or 2rem on Overview.
 
 At 48rem and below, the rail is replaced by a sticky ink-green top bar (brand, theme and sign-out icons) and a fixed bottom tab bar with all four destinations. "New link" stays in the page head, so it is one tap from every page. The bar clears the iOS home indicator with the safe-area inset, and toasts sit above it.
 
@@ -352,7 +353,7 @@ Compact and solid, with icons drawn by the dashboard's own stroke set.
 - **Notice:** amber tint for warnings, red tint for errors, with a 16px alert icon at the top left.
 
 ### Navigation
-- **Rail (desktop):** ink-green column with the brand at the top, four links, and theme and sign-out at the bottom. Links are 2.5rem rows in rail-muted. Hover fills rail-hover. The current page fills rail-current with rail-ink text and a rail-accent icon. Focus rings switch to rail accent on the dark rail.
+- **Rail (desktop):** ink-green column with the brand at the top, four links, and the collapse, theme and sign-out buttons at the bottom. Collapsing hides every label and leaves the icons, each with a tooltip. The choice is saved in the browser. Links are 2.5rem rows in rail-muted. Hover fills rail-hover. The current page fills rail-current with rail-ink text and a rail-accent icon. Focus rings switch to rail accent on the dark rail.
 - **Phone:** an ink-green top bar with 2.75rem icon buttons, and a surface tab bar with four icon-over-label tabs (0.75rem, 600). The current tab turns action green.
 
 ### Dialog
