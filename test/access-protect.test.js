@@ -29,6 +29,24 @@ describe('GET /admin/access', () => {
 		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Admin' });
 	});
 
+	it.each([
+		['a Bypass policy', { decision: 'bypass', include: [{ everyone: {} }] }],
+		['an Allow Everyone policy', { decision: 'allow', include: [{ everyone: {} }] }],
+	])('doesn’t count an app with %s as protection', async (_, policy) => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
+			{ name: 'Open door', domain: 'links.example.com', policies: [policy] },
+			{ name: 'Admin', domain: 'links.example.com/admin', policies: [{ decision: 'allow', include: [{ email: { email: 'me@example.com' } }] }] },
+		] }));
+		expect(await (await call(withToken)).json()).toMatchObject({ state: 'unverified', app: 'Open door' });
+	});
+
+	it('counts an app whose only Everyone rule is Deny', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
+			{ name: 'Locked', domain: 'links.example.com/admin', policies: [{ decision: 'deny', include: [{ everyone: {} }] }] },
+		] }));
+		expect((await (await call(withToken)).json()).state).toBe('protected');
+	});
+
 	it('reports open when no app covers it', async () => {
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{ name: 'S', domain: 'links.example.com/s' }] }));
 		expect((await (await call(withToken)).json()).state).toBe('open');
@@ -66,6 +84,16 @@ describe('POST /admin/access', () => {
 		const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{ name: 'Mine', domain: 'links.example.com' }] }));
 		const res = await call(withToken, { method: 'POST', body: { email: 'me@example.com' } });
 		expect(await res.json()).toMatchObject({ state: 'protected', app: 'Mine' });
+		expect(spy.mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true);
+	});
+
+	it('refuses, without creating anything, when a covering app lets anyone in', async () => {
+		const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
+			{ name: 'Open door', domain: 'links.example.com/admin/*', policies: [{ decision: 'bypass', include: [{ everyone: {} }] }] },
+		] }));
+		const res = await call(withToken, { method: 'POST', body: { email: 'me@example.com' } });
+		expect(res.status).toBe(409);
+		expect((await res.json()).error).toContain('Open door');
 		expect(spy.mock.calls.every(([, init]) => (init?.method ?? 'GET') === 'GET')).toBe(true);
 	});
 });

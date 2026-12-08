@@ -757,7 +757,7 @@ GET  /admin/access
 POST /admin/access   {"email": "you@example.com"}
 ```
 
-`GET` reports whether an Access app covers `/admin` on the host you called. `state` is `protected` (with `app`, its name), `open`, `workers-dev`, `no-token`, `no-permission` or `error` (with `message`). `POST` creates a self-hosted Access app on `{host}/admin` that allows the given email, and returns 201 with `state: "protected"`. It does nothing if an app already covers `/admin`, and returns 409 for any state but `open`. The token needs `Access: Apps and Policies` | `Edit`.
+`GET` reports whether an Access app covers `/admin` on the host you called. `state` is `protected` (with `app`, its name), `unverified` (an app covers `/admin` but has a Bypass policy or a rule that includes Everyone, so it doesn't keep anyone out), `open`, `workers-dev`, `no-token`, `no-permission` or `error` (with `message`). `POST` creates a self-hosted Access app on `{host}/admin` that allows the given email, and returns 201 with `state: "protected"`. It does nothing if `/admin` is already `protected`, and returns 409 for every other state but `open`. For `unverified`, fix that app's policies in Zero Trust instead. The token needs `Access: Apps and Policies` | `Edit`.
 
 Response:
 

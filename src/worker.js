@@ -828,6 +828,12 @@ function appCoversAdmin(app, host) {
 	return uris.some((u) => coversAdmin(u, host));
 }
 
+// A Bypass policy, or a non-Deny policy that includes Everyone, lets anyone reach /admin.
+// ponytail: only those two; an Allow for a wide group (a public email domain, an IP range) still counts as protection.
+function letsAnyoneIn(app) {
+	return (app.policies || []).some((p) => p.decision === 'bypass' || (p.decision !== 'deny' && (p.include || []).some((rule) => 'everyone' in rule)));
+}
+
 async function readAccess(url, env) {
 	const host = url.hostname.toLowerCase();
 	if (host.endsWith('.workers.dev')) return { state: 'workers-dev' };
@@ -837,8 +843,15 @@ async function readAccess(url, env) {
 	const res = await cfApi(env, `/accounts/${encodeURIComponent(account.id)}/access/apps?per_page=1000`);
 	if (res.status === 401 || res.status === 403) return { state: 'no-permission' };
 	if (!res.ok) return { state: 'error', message: res.timedOut ? 'The Access API timed out.' : `Access API error (HTTP ${res.status}).` };
-	const app = (res.body.result || []).find((a) => appCoversAdmin(a, host));
-	return app ? { state: 'protected', app: app.name, accountId: account.id } : { state: 'open', accountId: account.id };
+	const apps = (res.body.result || []).filter((a) => appCoversAdmin(a, host));
+	const weak = apps.find(letsAnyoneIn);
+	if (weak) return {
+		state: 'unverified',
+		app: weak.name,
+		message: `The Access app “${weak.name}” covers ${host}/admin, but a Bypass or Everyone rule lets anyone in. Change its policies in Cloudflare Zero Trust.`,
+		accountId: account.id,
+	};
+	return apps.length ? { state: 'protected', app: apps[0].name, accountId: account.id } : { state: 'open', accountId: account.id };
 }
 
 async function accessStatus(url, env) {

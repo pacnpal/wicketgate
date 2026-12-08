@@ -3,6 +3,7 @@
 	import { app, api, toast, confirmAction } from './store.svelte.js';
 
 	const TOKENS_URL = 'https://dash.cloudflare.com/profile/api-tokens';
+	const ZERO_TRUST_URL = 'https://one.dash.cloudflare.com/';
 
 	let status = $state(null);
 	let loadError = $state('');
@@ -54,7 +55,7 @@
 		<p id="access-h"><strong>The dashboard is behind Cloudflare Access.</strong> <span class="muted">“{status.app}” guards <code>{status.path}</code>. Share links stay open.</span></p>
 	</section>
 {:else if status}
-	<section class={['panel', 'access', status.state === 'open' && !app.authRequired && 'urgent']} aria-labelledby="access-h">
+	<section class={['panel', 'access', ((status.state === 'open' && !app.authRequired) || status.state === 'unverified') && 'urgent']} aria-labelledby="access-h">
 		<h2 id="access-h"><Icon name="shield" size={20} /> Put the dashboard behind Cloudflare Access</h2>
 
 		{#if status.state === 'open'}
@@ -74,6 +75,15 @@
 				</button>
 			</form>
 			{#if formError}<p class="notice error" role="alert">{formError}</p>{/if}
+		{:else if status.state === 'unverified'}
+			<p class="muted">
+				The Access app <strong>“{status.app}”</strong> covers <code>{status.path}</code>, but it has a Bypass or Everyone rule, so it lets anyone in.
+				Change that app's policies in Cloudflare Zero Trust, then check again.
+			</p>
+			<p class="actions">
+				<a class="btn small" href={ZERO_TRUST_URL} target="_blank" rel="noopener noreferrer">Open Zero Trust <Icon name="arrow" size={16} /></a>
+				<button class="btn small" type="button" onclick={load}>Check again</button>
+			</p>
 		{:else if status.state === 'workers-dev'}
 			<p class="muted">Access can't protect a workers.dev address. Open the dashboard on your own domain to set it up. Here, the admin secret always applies.</p>
 		{:else if status.state === 'no-token' || status.state === 'no-permission'}
@@ -100,5 +110,6 @@
 	.done :global(svg) { color: var(--action); }
 	form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; }
 	form .field { flex: 1 1 16rem; max-width: 24rem; }
+	.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 	code { font-size: 0.875em; overflow-wrap: anywhere; }
 </style>
