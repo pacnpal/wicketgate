@@ -52,7 +52,10 @@
 {:else if status?.state === 'protected'}
 	<section class="panel access done" aria-labelledby="access-h">
 		<Icon name="shield" size={20} />
-		<p id="access-h"><strong>The dashboard is behind Cloudflare Access.</strong> <span class="muted">“{status.app}” guards <code>{status.path}</code>. Share links stay open.</span></p>
+		<p id="access-h"><strong>The dashboard is behind Cloudflare Access.</strong> <span class="muted">“{status.app}” guards <code>{status.path}</code>.
+			{status.coversShareLinks
+				? 'It covers the whole domain, so people opening a share link have to sign in too.'
+				: 'Share links stay open.'}</span></p>
 	</section>
 {:else if status}
 	<section class={['panel', 'access', ((status.state === 'open' && !app.authRequired) || status.state === 'unverified') && 'urgent']} aria-labelledby="access-h">
@@ -77,8 +80,8 @@
 			{#if formError}<p class="notice error" role="alert">{formError}</p>{/if}
 		{:else if status.state === 'unverified'}
 			<p class="muted">
-				The Access app <strong>“{status.app}”</strong> covers <code>{status.path}</code>, but it has a Bypass or Everyone rule, so it lets anyone in.
-				Change that app's policies in Cloudflare Zero Trust, then check again.
+				The Access app <strong>“{status.app}”</strong> lets people reach <code>{status.path}</code> without signing in, through a Bypass rule, an Everyone rule or a public path override.
+				Change that app in Cloudflare Zero Trust, then check again.
 			</p>
 			<p class="actions">
 				<a class="btn small" href={ZERO_TRUST_URL} target="_blank" rel="noopener noreferrer">Open Zero Trust <Icon name="arrow" size={16} /></a>

@@ -808,8 +808,8 @@ async function cfApi(env, path, init = {}) {
 			headers: { 'Authorization': `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
 			signal: abort.signal,
 		});
-		const body = await res.json().catch(() => ({}));
-		return { status: res.status, ok: res.ok && body.success !== false, body };
+		const body = await res.json().catch(() => null);
+		return { status: res.status, ok: res.ok && body !== null && body.success !== false, body: body ?? {} };
 	} catch (e) {
 		return { status: 0, ok: false, body: {}, timedOut: e?.name === 'AbortError' };
 	} finally {
@@ -817,21 +817,28 @@ async function cfApi(env, path, init = {}) {
 	}
 }
 
+const normUri = (uri) => String(uri || '').toLowerCase().replace(/\/+$/, '');
+const appUris = (app) => [app.domain, ...(app.self_hosted_domains || []), ...(app.destinations || []).map((d) => d.uri)].map(normUri);
+
+// Paths that cover bare /admin. A trailing /admin/* leaves /admin itself out, per Cloudflare's app-path rules.
 // ponytail: exact-pattern match; a wildcard-subdomain app that covers this host reads as unprotected.
-function coversAdmin(uri, host) {
-	const u = String(uri || '').toLowerCase().replace(/\/+$/, '');
-	return [host, `${host}/*`, `${host}/admin`, `${host}/admin/*`].includes(u);
-}
+const coversAdmin = (u, host) => [host, `${host}/*`, `${host}/admin`].includes(u);
+// Apps here decide who reaches /admin or part of it. A more specific path overrides its parent.
+const touchesAdmin = (u, host) => coversAdmin(u, host) || u.startsWith(`${host}/admin/`) || u.startsWith(`${host}/admin*`);
 
-function appCoversAdmin(app, host) {
-	const uris = [app.domain, ...(app.self_hosted_domains || []), ...(app.destinations || []).map((d) => d.uri)];
-	return uris.some((u) => coversAdmin(u, host));
-}
-
-// A Bypass policy, or a non-Deny policy that includes Everyone, lets anyone reach /admin.
-// ponytail: only those two; an Allow for a wide group (a public email domain, an IP range) still counts as protection.
-function letsAnyoneIn(app) {
-	return (app.policies || []).some((p) => p.decision === 'bypass' || (p.decision !== 'deny' && (p.include || []).some((rule) => 'everyone' in rule)));
+// A Bypass policy, a non-Deny policy that includes Everyone, or a public path override
+// that could match /admin lets people reach the admin API without signing in.
+// ponytail: an Allow for a wide group (a public email domain, an IP range) still counts as protection.
+function opensAdmin(app, host) {
+	if ((app.policies || []).some((p) => p.decision === 'bypass' || (p.decision !== 'deny' && (p.include || []).some((rule) => 'everyone' in rule)))) return true;
+	return (app.destinations || []).some((d) => {
+		const u = normUri(d.uri);
+		if (u !== host && !u.startsWith(`${host}/`)) return false;
+		return (d.overrides || []).some((o) => {
+			const first = String(o.path_pattern || '').split('/')[1] ?? '';
+			return o.behavior === 'public' && (first === 'admin' || first.includes('*'));
+		});
+	});
 }
 
 async function readAccess(url, env) {
@@ -843,15 +850,18 @@ async function readAccess(url, env) {
 	const res = await cfApi(env, `/accounts/${encodeURIComponent(account.id)}/access/apps?per_page=1000`);
 	if (res.status === 401 || res.status === 403) return { state: 'no-permission' };
 	if (!res.ok) return { state: 'error', message: res.timedOut ? 'The Access API timed out.' : `Access API error (HTTP ${res.status}).` };
-	const apps = (res.body.result || []).filter((a) => appCoversAdmin(a, host));
-	const weak = apps.find(letsAnyoneIn);
+	const apps = (res.body.result || []).filter((a) => appUris(a).some((u) => touchesAdmin(u, host)));
+	const weak = apps.find((a) => opensAdmin(a, host));
 	if (weak) return {
 		state: 'unverified',
 		app: weak.name,
-		message: `The Access app “${weak.name}” covers ${host}/admin, but a Bypass or Everyone rule lets anyone in. Change its policies in Cloudflare Zero Trust.`,
+		message: `The Access app “${weak.name}” lets people reach ${host}/admin without signing in, through a Bypass rule, an Everyone rule or a public path override. Change it in Cloudflare Zero Trust.`,
 		accountId: account.id,
 	};
-	return apps.length ? { state: 'protected', app: apps[0].name, accountId: account.id } : { state: 'open', accountId: account.id };
+	const app = apps.find((a) => appUris(a).some((u) => coversAdmin(u, host)));
+	if (!app) return { state: 'open', accountId: account.id };
+	const coversShareLinks = appUris(app).some((u) => u === host || u === `${host}/*`);
+	return { state: 'protected', app: app.name, coversShareLinks, accountId: account.id };
 }
 
 async function accessStatus(url, env) {
@@ -866,7 +876,10 @@ async function protectAdmin(request, url, env) {
 	if (!EMAIL_RE.test(email) || email.length > 254) return secureJsonError(400, 'Enter the email you sign in with.');
 
 	const status = await readAccess(url, env);
-	if (status.state === 'protected') return adminJsonResponse(200, { state: 'protected', app: status.app, path: `${url.hostname}/admin` });
+	if (status.state === 'protected') {
+		const { accountId, ...rest } = status;
+		return adminJsonResponse(200, { ...rest, path: `${url.hostname}/admin` });
+	}
 	if (status.state !== 'open') return secureJsonError(409, status.message || ACCESS_BLOCKED[status.state]);
 
 	const res = await cfApi(env, `/accounts/${encodeURIComponent(status.accountId)}/access/apps`, {
@@ -884,7 +897,7 @@ async function protectAdmin(request, url, env) {
 		const reason = res.body?.errors?.[0]?.message;
 		return secureJsonError(502, reason ? `Cloudflare said: ${reason}` : `Access API error (HTTP ${res.status}).`);
 	}
-	return adminJsonResponse(201, { state: 'protected', app: res.body.result?.name ?? 'Wicketgate admin', path: `${url.hostname}/admin` });
+	return adminJsonResponse(201, { state: 'protected', app: res.body.result?.name ?? 'Wicketgate admin', coversShareLinks: false, path: `${url.hostname}/admin` });
 }
 
 async function discoverTunnels(request, env) {

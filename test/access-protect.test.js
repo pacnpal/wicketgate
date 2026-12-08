@@ -26,7 +26,7 @@ describe('GET /admin/access', () => {
 			{ name: 'Other', domain: 'other.example.com' },
 			{ name: 'Admin', domain: 'links.example.com/admin' },
 		] }));
-		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Admin' });
+		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Admin', coversShareLinks: false });
 	});
 
 	it.each([
@@ -45,6 +45,41 @@ describe('GET /admin/access', () => {
 			{ name: 'Locked', domain: 'links.example.com/admin', policies: [{ decision: 'deny', include: [{ everyone: {} }] }] },
 		] }));
 		expect((await (await call(withToken)).json()).state).toBe('protected');
+	});
+
+	it('flags a Bypass app on a deeper /admin path', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
+			{ name: 'Admin', domain: 'links.example.com/admin', policies: [{ decision: 'allow', include: [{ email: { email: 'me@example.com' } }] }] },
+			{ name: 'Keys hole', domain: 'links.example.com/admin/keys', policies: [{ decision: 'bypass', include: [{ everyone: {} }] }] },
+		] }));
+		expect(await (await call(withToken)).json()).toMatchObject({ state: 'unverified', app: 'Keys hole' });
+	});
+
+	it.each(['/admin/*', '/*', '/adm*'])('flags a public override on %s', async (path_pattern) => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{
+			name: 'Site', domain: 'links.example.com',
+			destinations: [{ type: 'public', uri: 'links.example.com', overrides: [{ behavior: 'public', path_pattern }] }],
+			policies: [{ decision: 'allow', include: [{ email: { email: 'me@example.com' } }] }],
+		}] }));
+		expect(await (await call(withToken)).json()).toMatchObject({ state: 'unverified', app: 'Site' });
+	});
+
+	it('ignores a public override outside /admin, and says share links need sign-in too', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{
+			name: 'Site', domain: 'links.example.com',
+			destinations: [{ type: 'public', uri: 'links.example.com', overrides: [{ behavior: 'public', path_pattern: '/s/*' }] }],
+		}] }));
+		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Site', coversShareLinks: true });
+	});
+
+	it('doesn’t count /admin/* alone, since it leaves bare /admin out', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{ name: 'Sub', domain: 'links.example.com/admin/*' }] }));
+		expect((await (await call(withToken)).json()).state).toBe('open');
+	});
+
+	it('treats a 200 that isn’t JSON as an error', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('<html>oops</html>', { status: 200 }));
+		expect((await (await call(withToken)).json()).state).toBe('error');
 	});
 
 	it('reports open when no app covers it', async () => {
