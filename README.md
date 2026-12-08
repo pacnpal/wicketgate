@@ -416,7 +416,7 @@ You need one service token per Access application. If multiple hostnames share a
 | Key pattern | Value | Description |
 |-------------|-------|-------------|
 | `origin:{slug}` | `{ hostname, serviceTokenId, serviceTokenSecret, label, created }` | A configured origin/service |
-| `key:{opaque_key}` | `{ name, origin, created }` | An access key mapped to an origin |
+| `key:{opaque_key}` | `{ name, origin, created, expires? }` | An access key mapped to an origin. With `expires`, KV deletes it at that time. |
 
 ---
 
@@ -432,12 +432,23 @@ This is the primary view. To create a new access link:
 
 1. Enter a name — who or what this is for ("Dad's phone", "bedroom Roku", "CI server")
 2. Select the service from the dropdown
-3. Click **Generate link**
-4. Copy the link and send it to the person
+3. Optionally pick an expiry date. The link works through the end of that day, in your browser's time zone, and is deleted after. Leave it blank for a link that never expires.
+4. Click **Generate link**
+5. Copy the link and send it to the person
 
 The link looks like: `https://wicketgate.yourdomain.com/s/xK9mQ2vL8nP4wR7j/`
 
-Active keys are listed below with their name, creation date, associated service, and a copy button. Click **Revoke** to immediately kill a key.
+Active keys are listed below with their name, creation date, expiry date if set, associated service, and a copy button. Click **Revoke** to kill a key. It can keep working for up to about a minute, because Cloudflare caches KV reads at the edge.
+
+#### Seeing which links are in use
+
+Every proxied request writes one line to Workers Logs, so you can find links nobody uses anymore, or one being used more than you expect. Open your Worker's Observability page in the Cloudflare dashboard and search for `"event":"proxy"`. Each line looks like:
+
+```json
+{"event":"proxy","key":"xK9mQ2vL","name":"Dad phone","origin":"jellyfin","method":"GET","status":200}
+```
+
+`key` is the first 8 characters of the key, the same prefix the dashboard shows. A media client sends a lot of requests, and Workers Logs has a daily cap on the Free plan. If you hit it, lower `head_sampling_rate` under `observability.logs` in `wrangler.jsonc`.
 
 ### Origins tab
 
@@ -706,7 +717,8 @@ Response:
       "key": "xK9mQ2vL8nP4wR7jAb3cDe...",
       "name": "Dad's phone",
       "origin": "jellyfin",
-      "created": "2026-03-18T14:30:00.000Z"
+      "created": "2026-03-18T14:30:00.000Z",
+      "expires": "2026-03-25T23:59:59.000Z"
     }
   ]
 }
@@ -723,13 +735,14 @@ Content-Type: application/json
 curl -X POST https://wicketgate.yourdomain.com/admin/keys \
   -H "Authorization: Bearer YOUR_ADMIN_SECRET" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Dad phone", "origin": "jellyfin"}'
+  -d '{"name": "Dad phone", "origin": "jellyfin", "expires": "2026-03-25T23:59:59Z"}'
 ```
 
 | Field | Required | Description |
 |-------|----------|-------------|
 | `name` | No | Who/what this is for. Defaults to "unnamed". |
 | `origin` | Yes | Slug of the origin this key can access. Must already exist. |
+| `expires` | No | ISO 8601 date and time. The key stops working then, and KV deletes it. At least 5 minutes in the future. Leave it out for a key that never expires. |
 
 Response:
 
@@ -737,7 +750,8 @@ Response:
 {
   "key": "xK9mQ2vL8nP4wR7jAb3cDe...",
   "name": "Dad phone",
-  "origin": "jellyfin"
+  "origin": "jellyfin",
+  "expires": "2026-03-25T23:59:59.000Z"
 }
 ```
 
@@ -754,7 +768,7 @@ curl -X DELETE https://wicketgate.yourdomain.com/admin/keys/xK9mQ2vL8nP4wR7jAb3c
   -H "Authorization: Bearer YOUR_ADMIN_SECRET"
 ```
 
-Takes effect immediately.
+Takes effect within about a minute. KV reads are cached at Cloudflare's edge, so a location that just served the key can keep accepting it until its cache expires.
 
 ### Tunnel discovery
 

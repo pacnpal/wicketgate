@@ -8,7 +8,7 @@
  *
  * KV schema (WICKETGATE_KV namespace):
  *   origin:{slug}  → { hostname, serviceTokenId, serviceTokenSecret, label }
- *   key:{key}      → { name, origin, created }
+ *   key:{key}      → { name, origin, created, expires? }
  *
  * Secrets:
  *   ADMIN_SECRET        - Required for admin dashboard / API unless ALLOW_UNAUTH_ADMIN is set
@@ -25,6 +25,7 @@ const MAX_HOSTNAME_LENGTH = 253;
 const MAX_NAME_LENGTH = 100;
 const MAX_REQUEST_BODY = 8192; // 8KB for admin API bodies
 const KEY_BYTES = 32; // 256-bit entropy
+const KEY_MIN_LIFETIME_MS = 5 * 60_000; // Shortest allowed key expiry. KV's own expiration needs at least 60 s.
 const LIST_MAX_ENTRIES = 500; // Max entries returned per list call (origins or keys)
 const LIST_BATCH_SIZE = 50;   // KV reads are issued in sequential batches to stay within Worker limits
 const DELETE_MAX_PAGES = 20;  // Max KV pages scanned per deleteOrigin call (20 × 500 = 10,000 keys).
@@ -176,7 +177,8 @@ async function handleProxy(request, url, env) {
 
 	// Look up the key
 	const keyData = await kvGetJson(env.WICKETGATE_KV, `key:${opaqueKey}`);
-	if (!keyData) {
+	// KV also deletes the key when it expires, but an edge-cached read can outlive that.
+	if (!keyData || (keyData.expires && Date.parse(keyData.expires) <= Date.now())) {
 		return secureJsonError(403, 'Access denied.');
 	}
 
@@ -229,6 +231,9 @@ async function handleProxy(request, url, env) {
 
 	try {
 		const response = await fetch(originRequest, { signal: proxyAbort.signal });
+		// One line per request in Workers Logs, so the owner can see which links are in use.
+		// The 8-character prefix matches the dashboard's keyPrefix and can't be used as a key.
+		console.log(JSON.stringify({ event: 'proxy', key: opaqueKey.slice(0, 8), name: keyData.name, origin: keyData.origin, method: request.method, status: response.status }));
 		const responseHeaders = new Headers(response.headers);
 
 		// Strip sensitive origin response headers
@@ -679,6 +684,7 @@ async function listKeys(env) {
 			name: data?.name,
 			origin: data?.origin,
 			created: data?.created,
+			expires: data?.expires,
 		};
 	});
 	return adminJsonResponse(200, { keys: results, hasMore });
@@ -697,19 +703,30 @@ async function createKey(request, env) {
 	if (origin.length > MAX_SLUG_LENGTH || !SLUG_RE.test(origin))
 		return secureJsonError(400, 'Origin must be a valid slug (lowercase alphanumeric with hyphens).');
 
+	// Optional expiry: an ISO 8601 date. Missing, null or '' means the key never expires.
+	let expiresMs;
+	if (body.expires !== undefined && body.expires !== null && body.expires !== '') {
+		expiresMs = typeof body.expires === 'string' ? Date.parse(body.expires) : NaN;
+		if (!Number.isFinite(expiresMs))
+			return secureJsonError(400, 'expires must be an ISO 8601 date.');
+		if (expiresMs < Date.now() + KEY_MIN_LIFETIME_MS)
+			return secureJsonError(400, 'expires must be at least 5 minutes in the future.');
+	}
+	const expires = expiresMs === undefined ? undefined : new Date(expiresMs).toISOString();
+
 	if (!(await env.WICKETGATE_KV.get(`origin:${origin}`)))
 		return secureJsonError(400, 'Origin does not exist.');
 
 	const key = generateKey();
 	try {
 		await env.WICKETGATE_KV.put(`key:${key}`, JSON.stringify({
-			name, origin, created: new Date().toISOString(),
-		}));
+			name, origin, created: new Date().toISOString(), expires,
+		}), expires ? { expiration: Math.ceil(expiresMs / 1000) } : undefined);
 	} catch (e) {
 		return secureJsonError(500, 'Service unavailable.');
 	}
 
-	return adminJsonResponse(201, { key, name, origin });
+	return adminJsonResponse(201, { key, name, origin, expires });
 }
 
 async function deleteKey(key, env) {

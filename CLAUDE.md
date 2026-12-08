@@ -11,7 +11,7 @@ A Cloudflare Worker that gives services behind Cloudflare Tunnel + Access an opa
 
 ## Code Conventions
 - The Worker is one file, `src/worker.js`. Add code there under the existing section comments. The dashboard is `src/dashboard.html`, imported as text.
-- KV keys: `origin:{slug}` holds `{ hostname, serviceTokenId, serviceTokenSecret, label }`, `key:{key}` holds `{ name, origin, created }`.
+- KV keys: `origin:{slug}` holds `{ hostname, serviceTokenId, serviceTokenSecret, label }`, `key:{key}` holds `{ name, origin, created, expires? }`.
 - Build responses with `secureJsonResponse`, `secureJsonError` or `adminJsonResponse` so every response carries the security headers.
 - Put limits and timeouts in the named constants at the top of `worker.js`.
 - Compare secrets with `timingSafeEqual`. Read request bodies with `safeLimitedJson`.

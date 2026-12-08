@@ -107,3 +107,48 @@ describe('origin edits', () => {
 		expect(await env.WICKETGATE_KV.get(`key:${stay}`)).not.toBeNull();
 	});
 });
+
+describe('key expiry', () => {
+	const soon = (ms) => new Date(Date.now() + ms).toISOString();
+
+	it('rejects an expiry that is unparseable or too soon', async () => {
+		for (const expires of ['tomorrow', 12345, soon(-1000), soon(60_000)]) {
+			const res = await admin('POST', '/admin/keys', { origin: 'px', expires });
+			expect(res.status).toBe(400);
+		}
+	});
+
+	it('stores and lists a future expiry, and the key works until then', async () => {
+		const expires = soon(86_400_000);
+		const res = await admin('POST', '/admin/keys', { origin: 'px', name: 'week', expires });
+		expect(res.status).toBe(201);
+		const { key } = await res.json();
+		const listed = (await (await admin('GET', '/admin/keys')).json()).keys.find((k) => k.key === key);
+		expect(listed.expires).toBe(expires);
+
+		upstream(200);
+		const proxied = await worker.fetch(new Request(`${BASE}/s/${key}/`), env, ctx);
+		expect(proxied.status).toBe(200);
+	});
+
+	it('denies a key past its expiry without calling upstream', async () => {
+		const key = 'expiredKey_0123456789abcdefghijklmnopqrstu';
+		await env.WICKETGATE_KV.put(`key:${key}`, JSON.stringify({ name: 'old', origin: 'px', expires: soon(-1000) }));
+		const spy = upstream(200);
+		const res = await worker.fetch(new Request(`${BASE}/s/${key}/`), env, ctx);
+		expect(res.status).toBe(403);
+		expect(spy).not.toHaveBeenCalled();
+	});
+});
+
+describe('usage log', () => {
+	it('logs one line per proxied request with only the key prefix', async () => {
+		upstream(200);
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		await proxy('/x');
+		expect(log).toHaveBeenCalledOnce();
+		const line = log.mock.calls[0][0];
+		expect(JSON.parse(line)).toEqual({ event: 'proxy', key: KEY.slice(0, 8), name: 'px', origin: 'px', method: 'GET', status: 200 });
+		expect(line).not.toContain(KEY);
+	});
+});
