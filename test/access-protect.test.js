@@ -80,6 +80,14 @@ describe('GET /admin/access', () => {
 		expect((await (await call(withToken)).json()).coversShareLinks).toBe(true);
 	});
 
+	it.each([
+		['an /s/* app that asks for sign-in', [{ name: 'Links', domain: 'links.example.com/s/*' }], true],
+		['a Bypass /s/* app under a whole-host app', [{ name: 'Site', domain: 'links.example.com' }, { name: 'Open links', domain: 'links.example.com/s/*', policies: [{ decision: 'bypass', include: [{ everyone: {} }] }] }], false],
+	])('reads share links right with %s', async (_, extra, expected) => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{ name: 'Admin', domain: 'links.example.com/admin' }, ...extra] }));
+		expect((await (await call(withToken)).json()).coversShareLinks).toBe(expected);
+	});
+
 	it('says share links need sign-in when any app guards the whole host', async () => {
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [
 			{ name: 'Admin', domain: 'links.example.com/admin' },

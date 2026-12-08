@@ -829,8 +829,10 @@ const touchesAdmin = (u, host) => coversAdmin(u, host) || u.startsWith(`${host}/
 // A Bypass policy, a non-Deny policy that includes Everyone, or a public path override
 // that could match /admin lets people reach the admin API without signing in.
 // ponytail: an Allow for a wide group (a public email domain, an IP range) still counts as protection.
+const policyOpens = (app) => (app.policies || []).some((p) => p.decision === 'bypass' || (p.decision !== 'deny' && (p.include || []).some((rule) => 'everyone' in rule)));
+
 function opensAdmin(app, host) {
-	if ((app.policies || []).some((p) => p.decision === 'bypass' || (p.decision !== 'deny' && (p.include || []).some((rule) => 'everyone' in rule)))) return true;
+	if (policyOpens(app)) return true;
 	return (app.destinations || []).some((d) => {
 		const u = normUri(d.uri);
 		if (u !== host && !u.startsWith(`${host}/`)) return false;
@@ -860,10 +862,15 @@ async function readAccess(url, env) {
 	};
 	const app = apps.find((a) => appUris(a).some((u) => coversAdmin(u, host)));
 	if (!app) return { state: 'open', accountId: account.id };
-	// Share links need sign-in when any app guards the whole host, unless it makes all of /s/* public.
-	// Overrides don't cover subpaths without a wildcard, and a partial one like /s/abc* frees only some links.
-	const coversShareLinks = (res.body.result || []).some((a) => appUris(a).some((u) => u === host || u === `${host}/*`)
-		&& !(a.destinations || []).some((d) => (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*')));
+	// Share links need sign-in when an app that reaches /s/ asks for it. An app on /s or /s/* overrides a whole-host one.
+	// Only an exact /s/* public override frees them all: overrides don't cover subpaths without a wildcard.
+	// ponytail: a whole-host app that asks for sign-in still counts next to an open /s/abc* app, so the card errs toward the warning.
+	const all = res.body.result || [];
+	const wholeHost = (u) => u === host || u === `${host}/*`;
+	const shareRoot = (u) => u === `${host}/s` || u === `${host}/s/*`;
+	const hasRoot = all.some((a) => appUris(a).some(shareRoot));
+	const freesShare = (a) => policyOpens(a) || (a.destinations || []).some((d) => (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*'));
+	const coversShareLinks = all.some((a) => appUris(a).some((u) => (wholeHost(u) && !hasRoot) || shareRoot(u) || u.startsWith(`${host}/s/`) || u.startsWith(`${host}/s*`)) && !freesShare(a));
 	return { state: 'protected', app: app.name, coversShareLinks, accountId: account.id };
 }
 
