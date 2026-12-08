@@ -31,3 +31,17 @@ A Cloudflare Worker that gives services behind Cloudflare Tunnel + Access an opa
 - Setup, secrets, Access policy and use cases: `README.md`
 - Home Assistant can't run under a path prefix. See the Home automation section of the README.
 - CI: `.github/workflows/test.yml` runs `npm test`. Renovate opens the dependency PRs.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for pacnpal/wicketgate, handled with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root, created when first needed. See `docs/agents/domain.md`.
