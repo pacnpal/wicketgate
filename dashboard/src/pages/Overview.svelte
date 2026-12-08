@@ -1,6 +1,7 @@
 <script>
 	import Icon from '../lib/Icon.svelte';
 	import Ticket from '../lib/Ticket.svelte';
+	import AccessCard from '../lib/AccessCard.svelte';
 	import { app, keyStatus, copyLink, relative, fullDate, originLabel } from '../lib/store.svelte.js';
 
 	const counts = $derived.by(() => {
@@ -72,6 +73,8 @@
 			<dd class="num">{app.loaded ? app.origins.length : '–'}</dd>
 		</div>
 	</dl>
+
+	<AccessCard />
 
 	{#if expiringSoon.length > 0}
 		<section aria-labelledby="exp-h">

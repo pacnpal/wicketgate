@@ -377,6 +377,10 @@ async function handleAdmin(request, url, env) {
 	if ((p === '/admin/discover' || p === '/admin/discover/') && request.method === 'GET')
 		return discoverTunnels(request, env);
 
+	// ── Access ──
+	if (p === '/admin/access' && request.method === 'GET') return accessStatus(url, env);
+	if (p === '/admin/access' && request.method === 'POST') return protectAdmin(request, url, env);
+
 	return secureJsonError(404, 'Not found.');
 }
 
@@ -783,6 +787,91 @@ async function resolveAccountId(env) {
 	} finally {
 		clearTimeout(timer);
 	}
+}
+
+// ── Access protection for /admin ──
+// Creates a Cloudflare Access app on {host}/admin, which also covers every path under it.
+// Share links under /s/ stay outside it. The token needs Access: Apps and Policies, Edit.
+const ACCESS_BLOCKED = {
+	'workers-dev': 'Open the dashboard on your own domain. Access can’t protect a workers.dev address.',
+	'no-token': 'Add the CF_API_TOKEN Worker secret first.',
+	'no-permission': 'The API token can’t read Access apps. Give it Access: Apps and Policies, Edit.',
+};
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function cfApi(env, path, init = {}) {
+	const abort = new AbortController();
+	const timer = setTimeout(() => abort.abort(), DISCOVER_TIMEOUT_MS);
+	try {
+		const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
+			...init,
+			headers: { 'Authorization': `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
+			signal: abort.signal,
+		});
+		const body = await res.json().catch(() => ({}));
+		return { status: res.status, ok: res.ok && body.success !== false, body };
+	} catch (e) {
+		return { status: 0, ok: false, body: {}, timedOut: e?.name === 'AbortError' };
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+// ponytail: exact-pattern match; a wildcard-subdomain app that covers this host reads as unprotected.
+function coversAdmin(uri, host) {
+	const u = String(uri || '').toLowerCase().replace(/\/+$/, '');
+	return [host, `${host}/*`, `${host}/admin`, `${host}/admin/*`].includes(u);
+}
+
+function appCoversAdmin(app, host) {
+	const uris = [app.domain, ...(app.self_hosted_domains || []), ...(app.destinations || []).map((d) => d.uri)];
+	return uris.some((u) => coversAdmin(u, host));
+}
+
+async function readAccess(url, env) {
+	const host = url.hostname.toLowerCase();
+	if (host.endsWith('.workers.dev')) return { state: 'workers-dev' };
+	if (!env.CF_API_TOKEN) return { state: 'no-token' };
+	const account = await resolveAccountId(env);
+	if (account.error) return { state: 'error', message: (await account.error.json()).error };
+	const res = await cfApi(env, `/accounts/${encodeURIComponent(account.id)}/access/apps?per_page=1000`);
+	if (res.status === 401 || res.status === 403) return { state: 'no-permission' };
+	if (!res.ok) return { state: 'error', message: res.timedOut ? 'The Access API timed out.' : `Access API error (HTTP ${res.status}).` };
+	const app = (res.body.result || []).find((a) => appCoversAdmin(a, host));
+	return app ? { state: 'protected', app: app.name, accountId: account.id } : { state: 'open', accountId: account.id };
+}
+
+async function accessStatus(url, env) {
+	const { accountId, ...status } = await readAccess(url, env);
+	return adminJsonResponse(200, { ...status, path: `${url.hostname}/admin` });
+}
+
+async function protectAdmin(request, url, env) {
+	const body = await safeLimitedJson(request, MAX_REQUEST_BODY);
+	if (!body) return secureJsonError(400, 'Invalid or oversized request body.');
+	const email = typeof body?.email === 'string' ? body.email.trim() : '';
+	if (!EMAIL_RE.test(email) || email.length > 254) return secureJsonError(400, 'Enter the email you sign in with.');
+
+	const status = await readAccess(url, env);
+	if (status.state === 'protected') return adminJsonResponse(200, { state: 'protected', app: status.app, path: `${url.hostname}/admin` });
+	if (status.state !== 'open') return secureJsonError(409, status.message || ACCESS_BLOCKED[status.state]);
+
+	const res = await cfApi(env, `/accounts/${encodeURIComponent(status.accountId)}/access/apps`, {
+		method: 'POST',
+		body: JSON.stringify({
+			type: 'self_hosted',
+			name: 'Wicketgate admin',
+			domain: `${url.hostname}/admin`,
+			session_duration: '24h',
+			policies: [{ name: 'Wicketgate owner', decision: 'allow', include: [{ email: { email } }] }],
+		}),
+	});
+	if (res.status === 401 || res.status === 403) return secureJsonError(403, 'The API token can’t create Access apps. Give it Access: Apps and Policies, Edit.');
+	if (!res.ok) {
+		const reason = res.body?.errors?.[0]?.message;
+		return secureJsonError(502, reason ? `Cloudflare said: ${reason}` : `Access API error (HTTP ${res.status}).`);
+	}
+	return adminJsonResponse(201, { state: 'protected', app: res.body.result?.name ?? 'Wicketgate admin', path: `${url.hostname}/admin` });
 }
 
 async function discoverTunnels(request, env) {

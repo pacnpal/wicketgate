@@ -157,7 +157,7 @@
 			<p>{app.confirm.body}</p>
 			<div class="confirm-actions">
 				<button class="btn quiet" type="button" onclick={() => closeConfirm(false)}>Cancel</button>
-				<button class="btn danger" type="button" onclick={() => closeConfirm(true)}>{app.confirm.action}</button>
+				<button class={['btn', app.confirm.tone ?? 'danger']} type="button" onclick={() => closeConfirm(true)}>{app.confirm.action}</button>
 			</div>
 		</div>
 	</Dialog>
