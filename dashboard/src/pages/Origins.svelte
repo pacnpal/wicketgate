@@ -3,7 +3,7 @@
 	import { app, api, toast, refresh, confirmAction, relative, fullDate } from '../lib/store.svelte.js';
 
 	const linkCount = $derived.by(() => {
-		const c = {};
+		const c = Object.create(null); // a slug like 'constructor' must not hit Object.prototype
 		for (const k of app.keys) c[k.origin] = (c[k.origin] || 0) + 1;
 		return c;
 	});
@@ -17,9 +17,11 @@
 		const ok = await confirmAction({
 			title: `Remove “${o.label || o.slug}”?`,
 			body:
-				(n > 0
-					? `Its ${n === 1 ? 'link stops' : `${n} links stop`} working too, and ${n === 1 ? "it's" : "they're"} deleted. `
-					: 'No links point at it. ') + 'To change its hostname or service token, use Edit instead.',
+				(app.keysMore
+					? 'Every link for it stops working too, and they’re deleted. '
+					: n > 0
+						? `Its ${n === 1 ? 'link stops' : `${n} links stop`} working too, and ${n === 1 ? "it's" : "they're"} deleted. `
+						: 'No links point at it. ') + 'To change its hostname or service token, use Edit instead.',
 			action: 'Remove origin',
 		});
 		if (!ok) return;

@@ -1,6 +1,8 @@
 // Shared state and the admin API client.
 
-const SECRET_KEY = 'wicketgate.secret';
+// Memory only. /s/ pages are proxied on this same origin, so anything in web storage would be
+// readable by whatever service a share link opens. A reload means signing in again.
+let adminSecret = '';
 const THEME_KEY = 'wicketgate.theme';
 export const DAY = 86_400_000;
 export const EXPIRING_WINDOW = 7 * DAY;
@@ -36,7 +38,7 @@ export class ApiError extends Error {
 export async function api(method, path, body) {
 	const headers = {};
 	if (body) headers['Content-Type'] = 'application/json';
-	const secret = sessionStorage.getItem(SECRET_KEY);
+	const secret = adminSecret;
 	if (secret) headers.Authorization = 'Bearer ' + secret;
 	let res;
 	try {
@@ -45,7 +47,8 @@ export async function api(method, path, body) {
 		throw new ApiError(0, "Can't reach the Worker. Check your connection and try again.");
 	}
 	const data = await res.json().catch(() => ({}));
-	if (res.status === 401 && app.signedIn && app.authRequired) {
+	// Only a 401 for the current secret ends the session, not a late one sent with an old secret.
+	if (res.status === 401 && app.signedIn && app.authRequired && secret === adminSecret) {
 		signOut();
 		toast('Your session ended. Sign in again.', 'error');
 	}
@@ -60,7 +63,7 @@ export async function start() {
 	} catch {
 		app.authRequired = true;
 	}
-	if (!app.authRequired || sessionStorage.getItem(SECRET_KEY)) {
+	if (!app.authRequired) {
 		app.signedIn = true;
 		await refresh();
 	}
@@ -68,11 +71,11 @@ export async function start() {
 
 // Returns an error message, or '' when the secret works.
 export async function signIn(secret) {
-	sessionStorage.setItem(SECRET_KEY, secret);
+	adminSecret = secret;
 	try {
 		await api('GET', '/admin/origins');
 	} catch (e) {
-		sessionStorage.removeItem(SECRET_KEY);
+		adminSecret = '';
 		return e.status === 401 ? "That secret doesn't match ADMIN_SECRET." : e.message;
 	}
 	app.signedIn = true;
@@ -81,7 +84,7 @@ export async function signIn(secret) {
 }
 
 export function signOut() {
-	sessionStorage.removeItem(SECRET_KEY);
+	adminSecret = '';
 	app.signedIn = false;
 	app.loaded = false;
 	app.origins = [];

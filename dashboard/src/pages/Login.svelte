@@ -30,7 +30,7 @@
 				aria-describedby="login-hint"
 				autofocus
 			/>
-			<span class="hint" id="login-hint">The <code>ADMIN_SECRET</code> Worker secret. This tab remembers it until you close it.</span>
+			<span class="hint" id="login-hint">The <code>ADMIN_SECRET</code> Worker secret. Reloading the page signs you out.</span>
 		</label>
 		{#if error}
 			<p class="notice error" role="alert"><Icon name="alert" size={16} />{error}</p>

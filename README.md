@@ -406,7 +406,7 @@ You need one service token per Access application. If multiple hostnames share a
 
 ## Dashboard usage
 
-Go to `https://wicketgate.yourdomain.com/admin`. With built-in auth, sign in with your `ADMIN_SECRET`. The browser tab remembers it until you close the tab.
+Go to `https://wicketgate.yourdomain.com/admin`. With built-in auth, sign in with your `ADMIN_SECRET`. The dashboard keeps it in memory only, so reloading the page signs you out. Share links run on the same domain, and this keeps the secret out of their reach.
 
 On a computer the pages are in a sidebar. On a phone they're in a bar along the bottom. **New link** is at the top of every page. The sun and moon button switches between light and dark.
 
@@ -942,7 +942,7 @@ npx wrangler dev --remote
 
 The dashboard is at `http://localhost:8787/admin`. Wrangler builds it on start and rebuilds when a file in `dashboard/` changes. Reload the page to see the change.
 
-For hot reload while you work on the dashboard, run `npm run dev:ui` alongside `npm run dev` and open `http://localhost:5173/admin/`. Vite serves the dashboard and sends API calls to `wrangler dev`.
+For hot reload while you work on the dashboard, run `npm run dev:ui` alongside `npm run dev` and open `http://localhost:5173/admin/`. Vite serves the dashboard and sends API calls and share links to `wrangler dev`.
 
 Put local secrets in `.dev.vars`. Copy `.dev.vars.example` to start:
 
