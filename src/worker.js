@@ -768,7 +768,7 @@ async function resolveAccountId(env) {
 	const abort = new AbortController();
 	const timer = setTimeout(() => abort.abort(), DISCOVER_TIMEOUT_MS);
 	try {
-		const res = await fetch('https://api.cloudflare.com/client/v4/accounts?per_page=2', {
+		const res = await fetch('https://api.cloudflare.com/client/v4/accounts?per_page=5', {
 			headers: { 'Authorization': `Bearer ${env.CF_API_TOKEN}` },
 			signal: abort.signal,
 		});

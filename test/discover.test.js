@@ -32,7 +32,7 @@ describe('GET /admin/discover', () => {
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
 			const url = String(input);
 			seen.push(url);
-			if (url.endsWith('/accounts?per_page=2')) return json({ success: true, result: [{ id: 'found-account' }] });
+			if (url.endsWith('/accounts?per_page=5')) return json({ success: true, result: [{ id: 'found-account' }] });
 			return json({ success: true, result: [], result_info: { total_pages: 1 } });
 		});
 		const res = await discover({ ...env, CF_API_TOKEN: 'test-token', CF_ACCOUNT_ID: undefined });
