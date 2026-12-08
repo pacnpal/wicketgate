@@ -24,3 +24,9 @@ FIRST VIEWPORT: Desktop: left rail (Overview, Keys, Origins, Discover, theme tog
 FORM: Admission ticket roll, position 6 of the grounded list (1 hotel key rack, 2 cloakroom stubs, 3 backstage laminates, 4 library due-date slips, 5 the literal wicket gate, 6 ticket roll, 7 parking hangtags). seed:aaec39a5e75d29eb. Raise from the airport wayfinding challenger: the overview shows only the next setup step, not the whole manual. Signature move: the issued link is a ticket with a perforated stub; revoking tears the stub off (one 200ms motion, snapped under reduced motion).
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Adaptations
+
+- Phone shell: a bottom tab bar replaces the top bar with a menu button. The owner is often on a phone, one-handed; every destination sits in thumb reach and never hides behind a menu. "New link" lives in each page head instead of the bar.
+- Counts order: Live, Expiring, Expired, Origins. The owner reads links first; origins change rarely, so that count goes last.
+- Links page: tickets at every width, in a grid on desktop, sorted from one menu. The first build used a table on desktop, which was the grey table the THESIS refuses and had no stub to tear.

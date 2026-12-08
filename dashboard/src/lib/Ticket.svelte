@@ -42,28 +42,24 @@
 		--stub-w: 7.5rem;
 		--notch: 0.55rem;
 		--perf-x: calc(100% - var(--stub-w));
+		--paper: var(--stock);
 		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) var(--stub-w);
 		min-height: 6rem;
 		border-radius: 0.5rem;
-		background-color: var(--stock);
 		color: var(--stock-ink);
-		/* The perforation between body and stub. */
-		background-image: repeating-linear-gradient(to bottom, var(--perf) 0 0.3rem, transparent 0.3rem 0.6rem);
-		background-size: 2px calc(100% - 2 * var(--notch) - 0.4rem);
-		background-position: calc(var(--perf-x) - 1px) center;
-		background-repeat: no-repeat;
 		/* Two notches punched where the perforation meets each edge. */
 		mask:
 			radial-gradient(circle var(--notch) at var(--perf-x) 0, #0000 97%, #000),
 			radial-gradient(circle var(--notch) at var(--perf-x) 100%, #0000 97%, #000);
 		mask-composite: intersect;
-		transition: background-color 200ms ease-out, color 200ms ease-out;
+		transition: color 200ms ease-out;
 	}
 	.ticket.expiring { --perf: var(--warn); }
-	.ticket.expired { background-color: var(--void-stock); color: var(--void-ink); --perf: var(--void-ink); }
+	.ticket.expired { --paper: var(--void-stock); color: var(--void-ink); --perf: var(--void-ink); }
 
+	.body, .stub { background-color: var(--paper); transition: background-color 200ms ease-out; }
 	.body { display: grid; align-content: start; gap: 0.15rem; padding: 0.85rem 1rem 0.9rem; min-width: 0; }
 	.name { font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
 	.venue { font-size: 0.875rem; opacity: 0.85; }
@@ -78,8 +74,13 @@
 	.stub {
 		display: grid; white-space: nowrap; align-content: center; justify-items: start; gap: 0.05rem;
 		padding: 0.85rem 0.9rem 0.85rem 1.1rem;
+		/* The perforation belongs to the stub, so it leaves with it. */
+		background-image: repeating-linear-gradient(to bottom, var(--perf) 0 0.3rem, transparent 0.3rem 0.6rem);
+		background-size: 2px calc(100% - 2 * var(--notch) - 0.4rem);
+		background-position: 0 center;
+		background-repeat: no-repeat;
 		transform-origin: 0 100%;
-		transition: transform 200ms cubic-bezier(0.5, 0, 0.75, 0), opacity 200ms ease-in;
+		transition: background-color 200ms ease-out, transform 200ms cubic-bezier(0.5, 0, 0.75, 0), opacity 200ms ease-in;
 	}
 	.stub-label { font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; }
 	.stub-date { font-size: 1rem; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -93,7 +94,7 @@
 
 	/* The tear: the stub drops away from the perforation, then the ticket leaves the list. */
 	.voiding .stub { transform: translate(0.4rem, 0.9rem) rotate(9deg); opacity: 0; }
-	.voiding { background-color: var(--void-stock); color: var(--void-ink); }
+	.voiding { --paper: var(--void-stock); color: var(--void-ink); }
 
 	@media (max-width: 30rem) {
 		.issued { --stub-w: 7.5rem; }
