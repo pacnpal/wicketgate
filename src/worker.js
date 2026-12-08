@@ -75,7 +75,7 @@ export default {
 		if (request.method === 'OPTIONS') {
 			// Only allow CORS on proxy paths, not admin
 			if (url.pathname.startsWith('/s/')) {
-				return new Response(null, { status: 204, headers: { ...proxyCorsHeaders(), ...SECURITY_HEADERS } });
+				return new Response(null, { status: 204, headers: { ...proxyCorsHeaders(request), ...SECURITY_HEADERS } });
 			}
 			// Admin CORS: same-origin only (dashboard is served from same origin)
 			return new Response(null, {
@@ -279,10 +279,11 @@ async function handleProxy(request, url, env) {
 		// of what the origin sent — Referrer-Policy and X-Robots-Tag are always
 		// set to the proxy's values to prevent referrer leakage and indexing of
 		// proxy URLs, even if the origin intended different values.
-		Object.entries(proxyCorsHeaders()).forEach(([k, v]) => responseHeaders.set(k, v));
 		Object.entries(PROXY_SECURITY_HEADERS).forEach(([k, v]) => responseHeaders.set(k, v));
 		// Keys can be revoked at any time; prevent caching to avoid stale access
 		responseHeaders.set('Cache-Control', 'no-store');
+		// CORS goes last so Expose-Headers lists exactly what's left after scrubbing.
+		Object.entries(proxyCorsHeaders(request, responseHeaders)).forEach(([k, v]) => responseHeaders.set(k, v));
 
 		// Workers only allows a 101 when the Response carries the socket.
 		// A 101 with no socket can't be relayed, so fail closed.
@@ -1063,17 +1064,34 @@ function timingSafeEqual(a, b) {
 	return r === 0;
 }
 
+// Comma-separated list of RFC 7230 header-name tokens with optional whitespace.
+const HEADER_NAME_LIST_RE = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+(?:[ \t]*,[ \t]*[!#$%&'*+.^_`|~0-9A-Za-z-]+)*$/;
+
 /**
  * CORS headers for proxy responses.
- * Open by default — restrict Access-Control-Allow-Origin if you know your client origins.
+ * Open by default. Restrict Access-Control-Allow-Origin if you know your client origins.
+ * Without responseHeaders this answers a preflight: it echoes the requested headers
+ * if they're well-formed. With responseHeaders it exposes every header left on the
+ * proxied response, except Set-Cookie and the CORS headers.
  */
-function proxyCorsHeaders() {
-	return {
+function proxyCorsHeaders(request, responseHeaders) {
+	const cors = {
 		'Access-Control-Allow-Origin': '*',
 		'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS',
 		'Access-Control-Allow-Headers': 'Authorization, Content-Type',
 		'Access-Control-Max-Age': '86400',
 	};
+	if (responseHeaders) {
+		const names = [...responseHeaders.keys()].filter((n) => n !== 'set-cookie' && !n.startsWith('access-control-'));
+		cors['Access-Control-Expose-Headers'] = [...new Set(names)].join(', ');
+	} else {
+		const requested = request.headers.get('Access-Control-Request-Headers');
+		if (requested && requested.length <= 1024 && HEADER_NAME_LIST_RE.test(requested)) {
+			cors['Access-Control-Allow-Headers'] = requested;
+		}
+		cors['Vary'] = 'Access-Control-Request-Headers';
+	}
+	return cors;
 }
 
 /**

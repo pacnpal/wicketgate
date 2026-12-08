@@ -884,7 +884,7 @@ All secret/key validation uses constant-time comparison to prevent timing attack
 
 ### CORS
 
-The Worker returns `Access-Control-Allow-Origin: *` on proxy responses, allowing browser-based clients. If you know your client origins, restrict this in the `proxyCorsHeaders()` function in `worker.js`.
+The Worker returns `Access-Control-Allow-Origin: *` on proxy responses, so browser-based clients can use a share link. Preflights under `/s/` echo back any valid header names the client asks for, so custom headers like `X-Emby-Authorization` or `X-Api-Key` work, and proxied responses expose every header the Worker doesn't strip, except `Set-Cookie`. If you know your client origins, restrict this in the `proxyCorsHeaders()` function in `worker.js`.
 
 ### Key entropy
 
