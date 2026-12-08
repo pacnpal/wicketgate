@@ -129,7 +129,7 @@ The real power: you can give someone access to a service without explaining anyt
 - A Cloudflare account with at least one tunnel configured
 - Services behind those tunnels protected by Cloudflare Access policies
 - A Cloudflare Access **service token** for each service (or a shared one)
-- [Node.js](https://nodejs.org) 18+ (only needed for the Wrangler CLI option)
+- [Node.js](https://nodejs.org) 22.12 or later (only needed for the Wrangler CLI option)
 
 There are two ways to deploy Wicketgate: using the **Wrangler CLI** (recommended for repeatability) or entirely through the **Cloudflare Dashboard** (no local tooling required).
 
@@ -148,10 +148,15 @@ Or download and unzip the repository. The project layout is simple:
 
 ```
 wicketgate/
+├── .github/
+│   └── workflows/
+│       └── test.yml     # CI: runs npm test
 ├── src/
 │   ├── worker.js        # The Worker logic
 │   └── dashboard.html   # Admin dashboard UI
-├── wrangler.toml        # Deployment config
+├── test/                # Vitest tests
+├── vitest.config.js     # Test config
+├── wrangler.jsonc       # Deployment config
 ├── package.json
 ├── LICENSE
 └── README.md
@@ -203,9 +208,9 @@ open `wrangler.jsonc` and uncomment/update the KV section:
 npx wrangler secret put ADMIN_SECRET
 # Paste a strong random string, e.g.: openssl rand -base64 32
 
-# Optional — for auto-discovering tunnel hostnames during deployment:
-export CF_API_TOKEN="your-api-token"
-export CF_ACCOUNT_ID="your-account-id"
+# Optional, for the Discover tab:
+npx wrangler secret put CF_API_TOKEN
+npx wrangler secret put CF_ACCOUNT_ID
 ```
 
 **Generating an ADMIN_SECRET:**
@@ -218,7 +223,7 @@ openssl rand -base64 32
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-**CF_API_TOKEN** is optional but required in your local terminal if you want to use the auto-discovery feature. This token is *compiled directly into the worker code* during deployment, allowing the dashboard to fetch tunnels dynamically at any time without exposing the token in your environment variables. To create one:
+**CF_API_TOKEN** is optional. Set it if you want the Discover tab to list your tunnel hostnames. To create one:
 1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
 2. Click **Create Token** -> **Create Custom Token**
 3. Under **Permissions**, select: `Account` | `Cloudflare Tunnel` | `Read`
@@ -249,12 +254,15 @@ A custom domain lets you put the admin dashboard behind Cloudflare Access, and g
 **Via DNS + wrangler route:**
 
 1. Add a DNS `AAAA` record: `wicketgate` → `100::` (proxied / orange cloud)
-2. Uncomment the `[[routes]]` block in `wrangler.toml`:
+2. Uncomment the `routes` block in `wrangler.jsonc` and set your domain:
 
-```toml
-[[routes]]
-pattern = "wicketgate.yourdomain.com/*"
-zone_name = "yourdomain.com"
+```jsonc
+	"routes": [
+	  {
+	    "pattern": "wicketgate.yourdomain.com/*",
+	    "zone_name": "yourdomain.com"
+	  }
+	]
 ```
 
 3. Redeploy: `npm run deploy`
@@ -284,9 +292,6 @@ Download both `src/worker.js` and `src/dashboard.html` from the [Wicketgate repo
 
 Your Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`.
 
-> [!WARNING]  
-> Because Wicketgate discovers tunnels securely at build-time to avoid exposing API credentials, the **Tunnel Discovery** feature is not available if you deploy via the cloud dashboard. You must deploy via the Wrangler CLI (Option A) to populate the Discover tab.
-
 #### Step 3: Create a KV namespace
 
 1. In the left sidebar of the Cloudflare dashboard, go to **Workers & Pages** → **KV**
@@ -312,6 +317,8 @@ Your Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`.
 | Variable name | Value | Required? |
 |---------------|-------|-----------|
 | `ADMIN_SECRET` | A strong random string (see below) | Yes* |
+| `CF_API_TOKEN` | Cloudflare API token with `Account` / `Cloudflare Tunnel` / `Read` (see [Option A Step 4](#step-4-set-secrets)) | No, only for the Discover tab |
+| `CF_ACCOUNT_ID` | Your Cloudflare account ID (dashboard home page, right sidebar) | No, only for the Discover tab |
 
 5. Click **Deploy** after adding all secrets
 
@@ -361,7 +368,7 @@ If you're using a custom domain, you can put the dashboard behind Cloudflare Acc
    - **Include**: Emails — `your@email.com`
 5. Save
 6. Set `ALLOW_UNAUTH_ADMIN=true`:
-   - **Wrangler CLI**: add `ALLOW_UNAUTH_ADMIN = "true"` under `[vars]` in `wrangler.toml` and redeploy
+   - **Wrangler CLI**: uncomment the `vars` block in `wrangler.jsonc` and redeploy
    - **Web UI**: go to Workers & Pages → wicketgate → Settings → Variables and Secrets → Add → choose **Text** type → name `ALLOW_UNAUTH_ADMIN`, value `true` → click Deploy
 
 Now `/admin` and `/admin/*` require your Cloudflare login, while `/s/*` stays open for clients.
@@ -391,6 +398,8 @@ You need one service token per Access application. If multiple hostnames share a
 |----------|----------|-------------|
 | `ADMIN_SECRET` | Yes* | Password for the admin dashboard and API. Required unless `ALLOW_UNAUTH_ADMIN=true` is set. |
 | `ALLOW_UNAUTH_ADMIN` | No | Set to `"true"` to bypass built-in admin auth. **Only use when `/admin*` is protected by an external gate** (e.g., Cloudflare Access). |
+| `CF_API_TOKEN` | No | Cloudflare API token with `Account` / `Cloudflare Tunnel` / `Read`. Needed for the Discover tab. |
+| `CF_ACCOUNT_ID` | No | Your Cloudflare account ID. Needed for the Discover tab. |
 
 \* Required unless `ALLOW_UNAUTH_ADMIN=true` is explicitly set (external-gate mode only).
 
@@ -440,7 +449,7 @@ Configure services wicketgate can proxy to:
 
 ### Discover tab
 
-If you deployed Wicketgate via the Wrangler CLI with `CF_API_TOKEN` and `CF_ACCOUNT_ID` exported in your environment, they were compiled into your worker. This tab dynamically queries your Cloudflare Tunnels right now and lists every hostname it finds. For each hostname:
+This tab uses the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets to query your Cloudflare Tunnels and lists every hostname it finds. Set them with `npx wrangler secret put` or in the dashboard under **Variables and Secrets**. Without them the tab returns an error. For each hostname:
 
 - If it's already configured as an origin, it shows a "configured" badge
 - If not, click **Add as origin** to prefill the origin form — you just need to add the service token credentials
@@ -482,6 +491,8 @@ In the companion app setup:
 ```
 External URL: https://wicketgate.yourdomain.com/s/xK9mQ2vL8nP4wR7j/
 ```
+
+WebSockets pass through the proxy, which the companion app needs for `/api/websocket`.
 
 ### Navidrome / Subsonic clients
 
@@ -751,7 +762,7 @@ curl https://wicketgate.yourdomain.com/admin/discover \
   -H "Authorization: Bearer YOUR_ADMIN_SECRET"
 ```
 
-Requires `CF_API_TOKEN` and `CF_ACCOUNT_ID` to be set.
+Requires the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets. Returns 400 if either is missing.
 
 Response:
 
@@ -815,10 +826,11 @@ If a browser hits an API endpoint without credentials, it gets a `401` with `WWW
 
 If you protect `/admin*` with an external gate (e.g., Cloudflare Access), you can skip the built-in secret by setting `ALLOW_UNAUTH_ADMIN=true`. In this mode, no `ADMIN_SECRET` is needed and the dashboard loads without a login screen.
 
-```toml
-# wrangler.toml — only when /admin* is behind Cloudflare Access
-[vars]
-ALLOW_UNAUTH_ADMIN = "true"
+```jsonc
+	// wrangler.jsonc, only when /admin* is behind Cloudflare Access
+	"vars": {
+	  "ALLOW_UNAUTH_ADMIN": "true"
+	},
 ```
 
 > ⚠️ **Warning:** Setting `ALLOW_UNAUTH_ADMIN=true` without an external auth gate makes the admin API fully public. Anyone can create or revoke keys and origins.
@@ -882,16 +894,28 @@ Access keys are 32 random bytes (256 bits of entropy), URL-safe base64 encoded. 
 
 ## Rate limiting
 
-Consider adding Cloudflare rate limiting to prevent brute-force key guessing:
+Cloudflare rate limiting rules can slow down anyone hammering `/s/` with guessed keys. What you can set depends on your plan ([Cloudflare's plan table](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)):
 
-1. Go to your domain in the Cloudflare dashboard
-2. Security → WAF → Rate limiting rules
-3. Create a rule:
-   - **If**: URI path starts with `/s/` AND response code is `403`
-   - **Then**: Block for 10 minutes
-   - **Rate**: 10 requests per minute per IP
+- **Free**: 1 rule. Match on path, count per IP, 10 second period, 10 second block.
+- **Pro**: 2 rules. Periods up to 1 minute, blocks up to 1 hour. Still counts every request.
+- **Business and up**: a counting expression, so you can count only `403` responses. Periods up to 10 minutes, blocks up to 1 day.
 
-This blocks IPs that are rapidly hitting invalid keys without affecting legitimate users.
+Create the rule under your domain → Security → WAF → Rate limiting rules.
+
+**Free plan.** The rule counts every request on `/s/`, good or bad, so the rate has to sit well above what a media client sends while streaming or loading a library full of thumbnails:
+
+- **If**: URI Path starts with `/s/`
+- **Rate**: 300 requests per 10 seconds per IP
+- **Then**: Block for 10 seconds
+
+Raise the rate if a real client trips it.
+
+**Business or higher.** Count only failed keys, so normal traffic never adds to the count:
+
+- **If**: URI Path starts with `/s/`
+- **Counting expression**: response code equals `403`
+- **Rate**: 10 requests per 1 minute per IP
+- **Then**: Block for 10 minutes
 
 ---
 

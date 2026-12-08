@@ -285,6 +285,13 @@ async function handleProxy(request, url, env) {
 		// CORS goes last so Expose-Headers lists exactly what's left after scrubbing.
 		Object.entries(proxyCorsHeaders(request, responseHeaders)).forEach(([k, v]) => responseHeaders.set(k, v));
 
+		// Workers only allows a 101 when the Response carries the socket.
+		// A 101 with no socket can't be relayed, so fail closed.
+		if (response.status === 101) {
+			if (!response.webSocket) return secureJsonError(502, 'Service unavailable.');
+			return new Response(null, { status: 101, webSocket: response.webSocket, headers: responseHeaders });
+		}
+
 		return new Response(response.body, {
 			status: response.status,
 			statusText: response.statusText,
@@ -720,11 +727,8 @@ async function deleteKey(key, env) {
 // ─── Tunnel discovery ───────────────────────────────────────────────
 
 async function discoverTunnels(request, env) {
-	const activeToken = (CF_API_TOKEN !== '__INJECT_CF_API_TOKEN__' && CF_API_TOKEN !== '') ? CF_API_TOKEN : env.CF_API_TOKEN;
-	const activeAccountId = (CF_ACCOUNT_ID !== '__INJECT_CF_ACCOUNT_ID__' && CF_ACCOUNT_ID !== '') ? CF_ACCOUNT_ID : env.CF_ACCOUNT_ID;
-
-	if (!activeToken || !activeAccountId)
-		return secureJsonError(400, 'Discovery requires Cloudflare API Token and Account ID. Configure them as Workers Secrets or inject them during build.');
+	if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID)
+		return secureJsonError(400, 'Discovery needs the CF_API_TOKEN and CF_ACCOUNT_ID Worker secrets.');
 
 	try {
 		// Fetch all pages of tunnels. A single AbortController is shared across all
