@@ -284,6 +284,13 @@ async function handleProxy(request, url, env) {
 		// Keys can be revoked at any time; prevent caching to avoid stale access
 		responseHeaders.set('Cache-Control', 'no-store');
 
+		// Workers only allows a 101 when the Response carries the socket.
+		// A 101 with no socket can't be relayed, so fail closed.
+		if (response.status === 101) {
+			if (!response.webSocket) return secureJsonError(502, 'Service unavailable.');
+			return new Response(null, { status: 101, webSocket: response.webSocket, headers: responseHeaders });
+		}
+
 		return new Response(response.body, {
 			status: response.status,
 			statusText: response.statusText,

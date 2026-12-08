@@ -492,6 +492,8 @@ In the companion app setup:
 External URL: https://wicketgate.yourdomain.com/s/xK9mQ2vL8nP4wR7j/
 ```
 
+WebSockets pass through the proxy, which the companion app needs for `/api/websocket`.
+
 ### Navidrome / Subsonic clients
 
 In a Subsonic-compatible app (play:Sub, Symfonium, etc.):
