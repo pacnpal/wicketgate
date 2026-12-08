@@ -26,6 +26,7 @@ input[type="text"],input[type="password"],select{
   border-radius:var(--radius);color:var(--text);font-size:14px;font-family:var(--sans);outline:none;transition:border-color .15s;
 }
 input:focus,select:focus{border-color:var(--accent)}
+input:disabled{opacity:.5;cursor:not-allowed}
 input::placeholder{color:#555}
 select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239a9da6'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
 select option{background:var(--surface);color:var(--text)}
@@ -151,7 +152,7 @@ details summary:hover{color:var(--text)}
   <!-- Origins tab -->
   <div id="tab-origins" class="tab-panel">
     <div class="section">
-      <h2>Add an origin</h2>
+      <h2 id="origin-form-title">Add an origin</h2>
       <div class="card">
         <div class="row" style="margin-bottom:10px">
           <div class="field">
@@ -178,6 +179,7 @@ details summary:hover{color:var(--text)}
           </div>
         </div>
         <button class="btn-primary" id="add-origin-btn">Add origin</button>
+        <button class="btn-ghost hidden" id="cancel-edit-btn">Cancel</button>
       </div>
     </div>
     <div class="section">
@@ -310,11 +312,19 @@ details summary:hover{color:var(--text)}
       var header = document.createElement('div');
       header.style.cssText = 'display:flex;justify-content:space-between;align-items:center';
       header.innerHTML = '<div><div class="origin-label">' + esc(o.label || o.slug) + '</div><div style="display:flex;gap:8px;align-items:center;margin-top:2px"><span class="badge badge-origin">' + esc(o.slug) + '</span><span class="origin-hostname">' + esc(o.hostname) + '</span></div></div>';
+      var actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:6px';
+      var edit = document.createElement('button');
+      edit.className = 'btn-ghost btn-sm';
+      edit.textContent = 'Edit';
+      edit.addEventListener('click', function() { startEditOrigin(o); });
       var del = document.createElement('button');
       del.className = 'btn-danger btn-sm';
       del.textContent = 'Remove';
       del.addEventListener('click', function() { deleteOrigin(o.slug, o.label || o.slug); });
-      header.appendChild(del);
+      actions.appendChild(edit);
+      actions.appendChild(del);
+      header.appendChild(actions);
       card.appendChild(header);
       list.appendChild(card);
     });
@@ -345,30 +355,68 @@ details summary:hover{color:var(--text)}
     });
   }
 
+  // Editing reuses the add form. The slug is the key that access keys point at, so it can't change.
+  // Blank token fields mean "keep the current token": PATCH ignores empty values.
+  var editingSlug = null;
+
+  function startEditOrigin(o) {
+    editingSlug = o.slug;
+    var slugInput = document.getElementById('origin-slug');
+    slugInput.value = o.slug; slugInput.disabled = true;
+    document.getElementById('origin-label').value = o.label || '';
+    document.getElementById('origin-hostname').value = o.hostname || '';
+    document.getElementById('origin-st-id').value = '';
+    document.getElementById('origin-st-secret').value = '';
+    document.getElementById('origin-st-id').placeholder = 'Leave blank to keep current';
+    document.getElementById('origin-st-secret').placeholder = 'Leave blank to keep current';
+    document.getElementById('origin-form-title').textContent = 'Edit origin';
+    document.getElementById('add-origin-btn').textContent = 'Save changes';
+    document.getElementById('cancel-edit-btn').classList.remove('hidden');
+    document.getElementById('origin-hostname').focus();
+  }
+
+  function resetOriginForm() {
+    editingSlug = null;
+    ['origin-slug','origin-label','origin-hostname','origin-st-id','origin-st-secret'].forEach(function(id) { document.getElementById(id).value = ''; });
+    document.getElementById('origin-slug').disabled = false;
+    document.getElementById('origin-st-id').placeholder = 'CF-Access-Client-Id';
+    document.getElementById('origin-st-secret').placeholder = 'CF-Access-Client-Secret';
+    document.getElementById('origin-form-title').textContent = 'Add an origin';
+    document.getElementById('add-origin-btn').textContent = 'Add origin';
+    document.getElementById('cancel-edit-btn').classList.add('hidden');
+  }
+
+  document.getElementById('cancel-edit-btn').addEventListener('click', resetOriginForm);
+
   document.getElementById('add-origin-btn').addEventListener('click', async function() {
     var slug = document.getElementById('origin-slug').value.trim();
     var label = document.getElementById('origin-label').value.trim();
     var hostname = document.getElementById('origin-hostname').value.trim();
     var stId = document.getElementById('origin-st-id').value.trim();
     var stSecret = document.getElementById('origin-st-secret').value.trim();
-    if (!slug || !hostname || !stId || !stSecret) { toast('All fields except label are required.', true); return; }
+    if (editingSlug) {
+      if (!hostname) { toast('Hostname is required.', true); return; }
+      if (!stId !== !stSecret) { toast('Enter both the service token ID and secret, or neither.', true); return; }
+    } else if (!slug || !hostname || !stId || !stSecret) { toast('All fields except label are required.', true); return; }
     var btn = this; btn.disabled = true;
     try {
-      var res = await api('POST', '/admin/origins', { slug: slug, hostname: hostname, label: label || slug, serviceTokenId: stId, serviceTokenSecret: stSecret });
+      var res = editingSlug
+        ? await api('PATCH', '/admin/origins/' + encodeURIComponent(editingSlug), { hostname: hostname, label: label || editingSlug, serviceTokenId: stId, serviceTokenSecret: stSecret })
+        : await api('POST', '/admin/origins', { slug: slug, hostname: hostname, label: label || slug, serviceTokenId: stId, serviceTokenSecret: stSecret });
       if (res.ok) {
-        toast('Origin "' + slug + '" added');
-        ['origin-slug','origin-label','origin-hostname','origin-st-id','origin-st-secret'].forEach(function(id) { document.getElementById(id).value = ''; });
-        await fetchOrigins();
+        toast('Origin "' + (editingSlug || slug) + '" ' + (editingSlug ? 'saved' : 'added'));
+        resetOriginForm();
+        await refreshAll();
       } else { toast(res.data.error || 'Failed', true); }
     } catch(e) { toast('Network error', true); }
     finally { btn.disabled = false; }
   });
 
   async function deleteOrigin(slug, label) {
-    if (!confirm('Remove origin "' + label + '"?\n\nExisting keys for this origin will stop working.')) return;
+    if (!confirm('Remove origin "' + label + '"?\n\nEvery access key for this origin is deleted too. To change its hostname or service token, use Edit instead.')) return;
     try {
       var res = await api('DELETE', '/admin/origins/' + encodeURIComponent(slug));
-      if (res.ok) { toast('Origin removed'); await refreshAll(); }
+      if (res.ok) { toast('Origin removed'); if (editingSlug === slug) resetOriginForm(); await refreshAll(); }
       else toast(res.data.error || 'Failed', true);
     } catch(e) { toast('Network error', true); }
   }
@@ -490,6 +538,7 @@ details summary:hover{color:var(--text)}
           var addBtn = document.createElement('button'); addBtn.className = 'btn-success btn-sm'; addBtn.textContent = 'Add as origin';
           addBtn.addEventListener('click', function() {
             document.querySelector('[data-tab="origins"]').click();
+            resetOriginForm();
             document.getElementById('origin-slug').value = h.suggestedSlug;
             document.getElementById('origin-hostname').value = h.hostname;
             document.getElementById('origin-label').value = h.hostname.split('.')[0];

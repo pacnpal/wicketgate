@@ -449,6 +449,8 @@ Configure services wicketgate can proxy to:
 4. **Service token ID** — the `CF-Access-Client-Id` for this hostname's Access application
 5. **Service token secret** — the `CF-Access-Client-Secret`
 
+To change an origin's hostname, label or service token, click **Edit**. Leave both token fields blank to keep the current token. Its access keys keep working. The slug can't change, since keys point at it. **Remove** deletes the origin and every access key for it, so don't use it to rotate a token.
+
 ### Discover tab
 
 This tab uses the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets to query your Cloudflare Tunnels and lists every hostname it finds. Set them with `npx wrangler secret put` or in the dashboard under **Variables and Secrets**. Without them the tab returns an error. For each hostname:
