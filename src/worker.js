@@ -226,14 +226,16 @@ async function handleProxy(request, url, env) {
 
 	// Abort the upstream fetch if it takes longer than PROXY_TIMEOUT_MS to prevent
 	// the Worker from hanging until the 30-second CPU limit is reached.
+	// One line per request in Workers Logs, so the owner can see which links are in use, failures included.
+	// The 8-character prefix matches the dashboard's keyPrefix.
+	const logUse = (status) => console.log(JSON.stringify({ event: 'proxy', key: opaqueKey.slice(0, 8), name: keyData.name, origin: keyData.origin, method: request.method, status }));
+
 	const proxyAbort = new AbortController();
 	const proxyTimer = setTimeout(() => proxyAbort.abort(), PROXY_TIMEOUT_MS);
 
 	try {
 		const response = await fetch(originRequest, { signal: proxyAbort.signal });
-		// One line per request in Workers Logs, so the owner can see which links are in use.
-		// The 8-character prefix matches the dashboard's keyPrefix and can't be used as a key.
-		console.log(JSON.stringify({ event: 'proxy', key: opaqueKey.slice(0, 8), name: keyData.name, origin: keyData.origin, method: request.method, status: response.status }));
+		logUse(response.status);
 		const responseHeaders = new Headers(response.headers);
 
 		// Strip sensitive origin response headers
@@ -303,9 +305,9 @@ async function handleProxy(request, url, env) {
 			headers: responseHeaders,
 		});
 	} catch (err) {
-		if (err?.name === 'AbortError')
-			return secureJsonError(504, 'Gateway timeout.');
-		return secureJsonError(502, 'Service unavailable.');
+		const timedOut = err?.name === 'AbortError';
+		logUse(timedOut ? 504 : 502);
+		return timedOut ? secureJsonError(504, 'Gateway timeout.') : secureJsonError(502, 'Service unavailable.');
 	} finally {
 		// Always clear the abort timer regardless of outcome — covers the success path,
 		// fetch errors, header-processing exceptions, and early redirect returns.

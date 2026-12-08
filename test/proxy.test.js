@@ -151,4 +151,12 @@ describe('usage log', () => {
 		expect(JSON.parse(line)).toEqual({ event: 'proxy', key: KEY.slice(0, 8), name: 'px', origin: 'px', method: 'GET', status: 200 });
 		expect(line).not.toContain(KEY);
 	});
+
+	it('logs a failed upstream request with the status the client got', async () => {
+		vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('network down'));
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		const res = await proxy('/x');
+		expect(res.status).toBe(502);
+		expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({ event: 'proxy', key: KEY.slice(0, 8), status: 502 });
+	});
 });
