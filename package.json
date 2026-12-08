@@ -25,5 +25,12 @@
 	"engines": {
 		"node": ">=22.12.0"
 	},
-	"license": "Unlicense"
+	"license": "Unlicense",
+	"cloudflare": {
+		"bindings": {
+			"ADMIN_SECRET": {
+				"description": "Password for the admin dashboard at `/admin`. Make one with `openssl rand -base64 32`."
+			}
+		}
+	}
 }

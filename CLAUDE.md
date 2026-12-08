@@ -5,12 +5,13 @@ A Cloudflare Worker that gives services behind Cloudflare Tunnel + Access an opa
 
 ## Tech Stack
 - Plain JavaScript ES modules on Cloudflare Workers, no runtime dependencies
+- Admin dashboard: Svelte 5 built by Vite into `dist/admin`, served from the `ASSETS` binding
 - KV namespace `WICKETGATE_KV` holds all state
 - Wrangler 4 for dev and deploy. Node >=22.12, CI runs Node 26
 - Vitest 5 with `@cloudflare/vitest-plugin`, so tests run inside workerd
 
 ## Code Conventions
-- The Worker is one file, `src/worker.js`. Add code there under the existing section comments. The dashboard is `src/dashboard.html`, imported as text.
+- The Worker is one file, `src/worker.js`. Add code there under the existing section comments. The dashboard is the Svelte app in `dashboard/`. The Worker serves it itself (`run_worker_first`), so it gets `DASHBOARD_CSP` and the security headers. That CSP has no `unsafe-inline`, so no inline `style=` or `<script>` in the dashboard.
 - KV keys: `origin:{slug}` holds `{ hostname, serviceTokenId, serviceTokenSecret, label }`, `key:{key}` holds `{ name, origin, created, expires? }`.
 - Build responses with `secureJsonResponse`, `secureJsonError` or `adminJsonResponse` so every response carries the security headers.
 - Put limits and timeouts in the named constants at the top of `worker.js`.
@@ -23,10 +24,11 @@ A Cloudflare Worker that gives services behind Cloudflare Tunnel + Access an opa
 - `ADMIN_SECRET`, `CF_API_TOKEN` and `CF_ACCOUNT_ID` live in Worker secrets only.
 - In `handleProxy`, apply CORS last with `proxyCorsHeaders`, after the header scrub, so Expose-Headers matches what's left.
 - A 101 response must pass `webSocket`. Workers rejects it otherwise.
-- Run `npm test` before finishing. For config or deploy changes, also run `npx wrangler deploy --dry-run --outdir /tmp/wg-dry`.
+- Run `npm test` before finishing. It builds the dashboard first. For dashboard changes, also run `npm run check`. For config or deploy changes, also run `npx wrangler deploy --dry-run --outdir /tmp/wg-dry`.
 
 ## Quick Reference
 - Entry: `src/worker.js`. `fetch` routes `/s/*` to `handleProxy`, `/admin/*` to `handleAdmin`.
+- Dashboard: `dashboard/src/App.svelte`, pages in `dashboard/src/pages/`, shared state and API calls in `dashboard/src/lib/store.svelte.js`.
 - Tests: `test/*.test.js`
 - Setup, secrets, Access policy and use cases: `README.md`
 - Home Assistant can't run under a path prefix. See the Home automation section of the README.

@@ -17,7 +17,7 @@ That URL is the entire client configuration. It encodes which service to reach a
 - [Use cases](#use-cases)
 - [Installation](#installation)
   - [Option A: Wrangler CLI](#option-a-wrangler-cli)
-  - [Option B: Cloudflare Dashboard (Web UI)](#option-b-cloudflare-dashboard-web-ui)
+  - [Option B: Deploy to Cloudflare button](#option-b-deploy-to-cloudflare-button)
 - [Configuration](#configuration)
 - [Dashboard usage](#dashboard-usage)
 - [Client examples](#client-examples)
@@ -131,9 +131,9 @@ The real power: you can give someone access to a service without explaining anyt
 - A Cloudflare account with at least one tunnel configured
 - Services behind those tunnels protected by Cloudflare Access policies
 - A Cloudflare Access **service token** for each service (or a shared one)
-- [Node.js](https://nodejs.org) 22.12 or later (only needed for the Wrangler CLI option)
+- [Node.js](https://nodejs.org) 22.12 or later (only needed for the Wrangler CLI option and local development)
 
-There are two ways to deploy Wicketgate: using the **Wrangler CLI** (recommended for repeatability) or entirely through the **Cloudflare Dashboard** (no local tooling required).
+There are two ways to deploy Wicketgate: with the **Wrangler CLI**, or with the **Deploy to Cloudflare button**, which needs no local tools.
 
 ---
 
@@ -153,10 +153,13 @@ wicketgate/
 ├── .github/
 │   └── workflows/
 │       └── test.yml     # CI: runs npm test
+├── dashboard/           # Admin dashboard, a Svelte app
+│   ├── index.html
+│   └── src/
 ├── src/
-│   ├── worker.js        # The Worker logic
-│   └── dashboard.html   # Admin dashboard UI
+│   └── worker.js        # The Worker logic
 ├── test/                # Vitest tests
+├── vite.config.js       # Dashboard build config
 ├── vitest.config.js     # Test config
 ├── wrangler.jsonc       # Deployment config
 ├── package.json
@@ -164,13 +167,15 @@ wicketgate/
 └── README.md
 ```
 
-#### Step 2: Install Wrangler
+`npm run build` builds the dashboard into `dist/`. Wrangler runs it for you before `dev` and `deploy`, so you don't need to run it yourself.
+
+#### Step 2: Install dependencies
 
 ```bash
 npm install
 ```
 
-Or if you have Wrangler installed globally, skip this.
+This installs Wrangler and the tools that build the dashboard.
 
 #### Step 3: Create a KV namespace
 
@@ -240,6 +245,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 npm run deploy
 ```
 
+This builds the dashboard and deploys the Worker with it.
+
 Your Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`.
 
 #### Step 6: Custom domain (recommended)
@@ -271,60 +278,21 @@ A custom domain lets you put the admin dashboard behind Cloudflare Access, and g
 
 ---
 
-### Option B: Cloudflare Dashboard (Web UI)
+### Option B: Deploy to Cloudflare button
 
-No local tooling required — everything is done in your browser.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pacnpal/wicketgate)
 
-#### Step 1: Get the worker code
+No local tools needed. The button copies Wicketgate into a new repository on your GitHub or GitLab account, then builds and deploys it. After that, every push to your copy deploys it again.
 
-Download both `src/worker.js` and `src/dashboard.html` from the [Wicketgate repository](https://github.com/pacnpal/wicketgate). Both files are required — `worker.js` imports `dashboard.html` to serve the admin UI.
+#### Step 1: Deploy
 
-#### Step 2: Create the Worker
+1. Click the button and sign in to Cloudflare.
+2. Pick the Git account for your copy and give the project a name.
+3. Set `ADMIN_SECRET` when asked. Use a long random string (see below).
+4. Leave the build command (`npm run build`) and deploy command (`npm run deploy`) as they are.
+5. Click **Create and deploy**.
 
-1. Log in to [dash.cloudflare.com](https://dash.cloudflare.com)
-2. Go to **Workers & Pages** in the left sidebar
-3. Click **Create** → **Create Worker**
-4. Change the name from the auto-generated value to `wicketgate`
-5. Click **Deploy** — this creates a placeholder Worker
-6. On the success screen click **Edit code**
-7. In the code editor, select all existing code and delete it
-8. Paste the entire contents of `src/worker.js`
-9. In the file list on the left of the editor, click **+** (Add file), name it `dashboard.html`, and paste the entire contents of `src/dashboard.html`
-10. Click **Deploy** in the top-right to save and publish
-
-Your Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`.
-
-#### Step 3: Create a KV namespace
-
-1. In the left sidebar of the Cloudflare dashboard, go to **Workers & Pages** → **KV**
-2. Click **Create a namespace**
-3. Enter `WICKETGATE_KV` as the name and click **Add**
-
-#### Step 4: Bind the KV namespace to your Worker
-
-1. Go to **Workers & Pages** → **wicketgate** → **Settings**
-2. Scroll to **Bindings** and click **Add**
-3. Choose **KV namespace**
-4. Set **Variable name** to `WICKETGATE_KV`
-5. Select the `WICKETGATE_KV` namespace you just created from the dropdown
-6. Click **Deploy** to apply the binding
-
-#### Step 5: Set secrets
-
-1. Go to **Workers & Pages** → **wicketgate** → **Settings**
-2. Scroll to **Variables and Secrets** and click **Add**
-3. Choose **Secret** as the type
-4. Add each secret:
-
-| Variable name | Value | Required? |
-|---------------|-------|-----------|
-| `ADMIN_SECRET` | A strong random string (see below) | Yes* |
-| `CF_API_TOKEN` | Cloudflare API token with `Account` / `Cloudflare Tunnel` / `Read` (see [Option A Step 4](#step-4-set-secrets)) | No, only for the Discover tab |
-| `CF_ACCOUNT_ID` | Your Cloudflare account ID (dashboard home page, right sidebar) | No, only for the Discover tab |
-
-5. Click **Deploy** after adding all secrets
-
-**Generating an ADMIN_SECRET** (run locally or in any terminal):
+**Generating an ADMIN_SECRET** (run in any terminal):
 
 ```bash
 # macOS / Linux
@@ -334,16 +302,32 @@ openssl rand -base64 32
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-\* Required unless `ALLOW_UNAUTH_ADMIN=true` is set (external-gate mode — see [Step 7](#step-7-protect-the-dashboard)).
+The Worker is now live at `wicketgate.YOUR_SUBDOMAIN.workers.dev`, but it has nowhere to keep origins and links yet. Until you finish Step 2, every request gets a "WICKETGATE_KV namespace is not bound" error.
 
-#### Step 6: Custom domain (recommended)
+#### Step 2: Add the KV namespace
 
-A custom domain lets you put the admin dashboard behind Cloudflare Access, and gives you a cleaner URL to share.
+In your new repository, open `wrangler.jsonc`, uncomment the `kv_namespaces` block, and delete its `id` line:
 
-1. Go to **Workers & Pages** → **wicketgate** → **Settings** → **Domains & Routes**
-2. Click **Add** → **Custom Domain**
-3. Enter your desired subdomain, e.g. `wicketgate.yourdomain.com`
-4. Cloudflare creates the DNS record automatically
+```jsonc
+	"kv_namespaces": [
+	  {
+	    "binding": "WICKETGATE_KV"
+	  }
+	],
+```
+
+Commit and push. On that deploy, Wrangler creates the namespace and binds it to the Worker. It stays bound on later deploys.
+
+> [!IMPORTANT]
+> Add the binding in `wrangler.jsonc`, not in the Worker's settings in the dashboard. Every push deploys from your repository, and Wrangler treats `wrangler.jsonc` as the source of truth, so a binding added only in the dashboard can be dropped on the next deploy. The same goes for `vars` and `routes`. Secrets are safe: deploys leave them alone.
+
+#### Step 3: Discover secrets (optional)
+
+For the Discover page, add `CF_API_TOKEN` and `CF_ACCOUNT_ID`. Go to **Workers & Pages** → your Worker → **Settings** → **Variables and Secrets** → **Add**, and choose **Secret** as the type. [Option A Step 4](#step-4-set-secrets) explains which permission the token needs and where to find your account ID.
+
+#### Step 4: Custom domain (recommended)
+
+Follow [Option A Step 6](#step-6-custom-domain-recommended). If you use the `routes` block, edit `wrangler.jsonc` in your repository and push, instead of running `npm run deploy`.
 
 ---
 
@@ -353,7 +337,7 @@ The dashboard requires authentication. You can either use Wicketgate's built-in 
 
 **Default mode — ADMIN_SECRET (required when `ALLOW_UNAUTH_ADMIN` is not `true`):**
 
-Set an `ADMIN_SECRET` following the instructions in your chosen installation option above (CLI Step 4 or Web UI Step 5). This secret will be required to access `/admin` and `/admin/*` as long as `ALLOW_UNAUTH_ADMIN` is not set to `"true"`.
+Set an `ADMIN_SECRET` following the instructions in your chosen installation option above (Option A Step 4, or Option B Step 1). This secret will be required to access `/admin` and `/admin/*` as long as `ALLOW_UNAUTH_ADMIN` is not set to `"true"`.
 
 **Alternative mode — Cloudflare Access (external gate with `ALLOW_UNAUTH_ADMIN=true`):**
 
@@ -371,7 +355,7 @@ If you're using a custom domain, you can put the dashboard behind Cloudflare Acc
 5. Save
 6. Set `ALLOW_UNAUTH_ADMIN=true`:
    - **Wrangler CLI**: uncomment the `vars` block in `wrangler.jsonc` and redeploy
-   - **Web UI**: go to Workers & Pages → wicketgate → Settings → Variables and Secrets → Add → choose **Text** type → name `ALLOW_UNAUTH_ADMIN`, value `true` → click Deploy
+   - **Deploy button**: uncomment the `vars` block in your repository's `wrangler.jsonc` and push
 
 Now `/admin` and `/admin/*` require your Cloudflare login, while `/s/*` stays open for clients.
 
@@ -422,23 +406,29 @@ You need one service token per Access application. If multiple hostnames share a
 
 ## Dashboard usage
 
-Go to `https://wicketgate.yourdomain.com/admin`.
+Go to `https://wicketgate.yourdomain.com/admin`. With built-in auth, sign in with your `ADMIN_SECRET`. The browser tab remembers it until you close the tab.
 
-The dashboard has three tabs:
+On a computer the pages are in a sidebar. On a phone they're in a bar along the bottom. **New link** is at the top of every page. The sun and moon button switches between light and dark.
 
-### Access Keys tab
+### Overview
 
-This is the primary view. To create a new access link:
+The home page. Until you've added an origin and made a link, it shows the next setup step. After that it shows how many links are live, how many expire in the next 7 days, how many have expired, and how many origins you have. Below that are the links expiring soon and the ones you made most recently.
 
-1. Enter a name — who or what this is for ("Dad's phone", "bedroom Roku", "CI server")
-2. Select the service from the dropdown
-3. Optionally pick an expiry date. The link works through the end of that day, in your browser's time zone, and is deleted after. Leave it blank for a link that never expires.
-4. Click **Generate link**
-5. Copy the link and send it to the person
+### Links
+
+To make a link:
+
+1. Click **New link**.
+2. Say who it's for ("Dad's phone", "bedroom Roku", "CI server").
+3. Pick the service.
+4. Pick when it expires: never, in 1, 7 or 30 days, or on a date. A link with a date works through the end of that day, in your browser's time zone, and is deleted after.
+5. Click **Make link**, then **Copy link**, or **Share** on a phone to send it straight from your share sheet.
 
 The link looks like: `https://wicketgate.yourdomain.com/s/xK9mQ2vL8nP4wR7j/`
 
-Active keys are listed below with their name, creation date, expiry date if set, associated service, and a copy button. Click **Revoke** to kill a key. It can keep working for up to about a minute, because Cloudflare caches KV reads at the edge.
+The Links page lists every link with who it's for, its service, when it was made and when it expires. Search by name, filter by service or by status (live, expiring soon, expired), and click a column heading to sort. On a phone the list shows as cards.
+
+Click **Revoke** to kill a link. It can keep working for up to about a minute, because Cloudflare caches KV reads at the edge.
 
 #### Seeing which links are in use
 
@@ -450,24 +440,26 @@ Every proxied request writes one line to Workers Logs, so you can find links nob
 
 `key` is the first 8 characters of the key, the same prefix the dashboard shows. A media client sends a lot of requests, and Workers Logs has a daily cap on the Free plan. If you hit it, lower `head_sampling_rate` under `observability.logs` in `wrangler.jsonc`.
 
-### Origins tab
+### Origins
 
-Configure services wicketgate can proxy to:
+An origin is a service Wicketgate can proxy to. Click **Add origin** and fill in:
 
-1. **Slug** — a short identifier (`jellyfin`, `romm`, `ha`). Only used internally.
-2. **Label** — a friendly name shown in the dashboard ("Media server", "Game library")
-3. **Hostname** — the tunnel hostname (`jellyfin.yourdomain.com`)
-4. **Service token ID** — the `CF-Access-Client-Id` for this hostname's Access application
-5. **Service token secret** — the `CF-Access-Client-Secret`
+1. **Hostname**: the tunnel hostname (`jellyfin.yourdomain.com`)
+2. **Name**: a friendly name shown in the dashboard ("Media server", "Game library")
+3. **Slug**: a short identifier (`jellyfin`, `romm`, `ha`), filled in from the hostname. Only used internally.
+4. **Client ID**: the `CF-Access-Client-Id` of the service token for this hostname's Access application
+5. **Client secret**: the `CF-Access-Client-Secret`
 
-To change an origin's hostname, label or service token, click **Edit**. Leave both token fields blank to keep the current token. Its access keys keep working. The slug can't change, since keys point at it. **Remove** deletes the origin and every access key for it, so don't use it to rotate a token.
+Each origin shows how many links use it. Click the count to see those links.
 
-### Discover tab
+To change an origin's hostname, name or service token, click **Edit**. Leave both token fields blank to keep the current token. Its links keep working. The slug can't change, since links point at it. **Remove** deletes the origin and every link for it, so don't use it to rotate a token.
 
-This tab uses the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets to query your Cloudflare Tunnels and lists every hostname it finds. Set them with `npx wrangler secret put` or in the dashboard under **Variables and Secrets**. Without them the tab returns an error. For each hostname:
+### Discover
 
-- If it's already configured as an origin, it shows a "configured" badge
-- If not, click **Add as origin** to prefill the origin form — you just need to add the service token credentials
+This page uses the `CF_API_TOKEN` and `CF_ACCOUNT_ID` Worker secrets to read your Cloudflare Tunnels. Click **Scan tunnels** to list every hostname it finds. Without those secrets the scan shows an error. For each hostname:
+
+- If it's already an origin, it shows **Added**
+- If not, click **Add as origin** to fill in the origin form. You just add the service token.
 
 ---
 
@@ -942,13 +934,21 @@ Raise the rate if a real client trips it.
 
 ```bash
 # Local dev server with local KV (starts empty)
-npx wrangler dev
+npm run dev
 
 # Local dev server using your production KV data
 npx wrangler dev --remote
 ```
 
-The dashboard is at `http://localhost:8787/admin`.
+The dashboard is at `http://localhost:8787/admin`. Wrangler builds it on start and rebuilds when a file in `dashboard/` changes. Reload the page to see the change.
+
+For hot reload while you work on the dashboard, run `npm run dev:ui` alongside `npm run dev` and open `http://localhost:5173/admin/`. Vite serves the dashboard and sends API calls to `wrangler dev`.
+
+Put local secrets in `.dev.vars`. Copy `.dev.vars.example` to start:
+
+```bash
+cp .dev.vars.example .dev.vars
+```
 
 To seed local KV with test data:
 
@@ -977,9 +977,10 @@ curl -X POST http://localhost:8787/admin/keys \
 ```bash
 npm install
 npm test
+npm run check
 ```
 
-Tests run the Worker in the local Workers runtime with Vitest. They get their own empty KV namespace and admin secret from `vitest.config.js`, so you don't need a Cloudflare account. CI runs the same command on every push and pull request.
+Tests run the Worker in the local Workers runtime with Vitest. They get their own empty KV namespace and admin secret from `vitest.config.js`, so you don't need a Cloudflare account. `npm test` builds the dashboard first. `npm run check` type-checks the dashboard's Svelte files. CI runs `npm test` on every push and pull request.
 
 ---
 

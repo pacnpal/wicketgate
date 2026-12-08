@@ -2,7 +2,8 @@
  * Wicketgate
  *
  * 1. Create KV:   npx wrangler kv namespace create WICKETGATE_KV
- *    Paste the ID below.
+ *    Paste the ID below. Or uncomment the block with no "id" line and
+ *    Wrangler creates the namespace on the first deploy.
  *
  * 2. Secrets:
  *    npx wrangler secret put ADMIN_SECRET           # required (or set ALLOW_UNAUTH_ADMIN=true)
