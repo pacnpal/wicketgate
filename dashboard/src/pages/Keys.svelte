@@ -52,6 +52,20 @@
 
 	const filtered = $derived(query.trim() !== '' || originFilter !== '' || statusFilter !== 'all');
 
+	// The phone view has no column headings, so it sorts from a menu instead.
+	const SORT_CHOICES = [
+		{ value: 'created:-1', label: 'Newest first' },
+		{ value: 'created:1', label: 'Oldest first' },
+		{ value: 'name:1', label: 'Name, A to Z' },
+		{ value: 'origin:1', label: 'Service, A to Z' },
+		{ value: 'expires:1', label: 'Expires soonest' },
+	];
+
+	function pickSort(e) {
+		const [by, dir] = e.currentTarget.value.split(':');
+		sort = { by, dir: Number(dir) };
+	}
+
 	function sortBy(by) {
 		sort = sort.by === by ? { by, dir: -sort.dir } : { by, dir: by === 'created' ? -1 : 1 };
 	}
@@ -116,10 +130,20 @@
 			<button class="btn" type="button" onclick={clearFilters}>Clear filters</button>
 		</div>
 	{:else}
-		<p class="count muted" aria-live="polite">
-			{rows.length}
-			{rows.length === 1 ? 'link' : 'links'}{filtered ? ` of ${app.keys.length}` : ''}
-		</p>
+		<div class="listbar">
+			<p class="count muted" aria-live="polite">
+				{rows.length}
+				{rows.length === 1 ? 'link' : 'links'}{filtered ? ` of ${app.keys.length}` : ''}
+			</p>
+			<label class="sort-menu">
+				<span class="sr-only">Sort links</span>
+				<select value={`${sort.by}:${sort.dir}`} onchange={pickSort}>
+					{#each SORT_CHOICES as c (c.value)}
+						<option value={c.value}>{c.label}</option>
+					{/each}
+				</select>
+			</label>
+		</div>
 
 		<div class="panel table-wrap">
 			<table>
@@ -186,7 +210,10 @@
 	.search input { padding-left: 2.2rem; }
 	.toolbar select { width: auto; min-width: 10rem; }
 
+	.listbar { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 	.count { font-size: 0.875rem; }
+	.sort-menu { display: none; }
+	.sort-menu select { width: auto; }
 
 	.table-wrap { overflow-x: auto; }
 	table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
@@ -221,6 +248,7 @@
 	@media (max-width: 48rem) {
 		.table-wrap { display: none; }
 		.tickets { display: grid; }
+		.sort-menu { display: block; }
 		.toolbar select { flex: 1 1 auto; }
 		.segmented { width: 100%; }
 		.segmented label { flex: 1 1 0; justify-content: center; }
