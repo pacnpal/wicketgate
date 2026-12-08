@@ -129,7 +129,7 @@ The real power: you can give someone access to a service without explaining anyt
 - A Cloudflare account with at least one tunnel configured
 - Services behind those tunnels protected by Cloudflare Access policies
 - A Cloudflare Access **service token** for each service (or a shared one)
-- [Node.js](https://nodejs.org) 18+ (only needed for the Wrangler CLI option)
+- [Node.js](https://nodejs.org) 22.12 or later (only needed for the Wrangler CLI option)
 
 There are two ways to deploy Wicketgate: using the **Wrangler CLI** (recommended for repeatability) or entirely through the **Cloudflare Dashboard** (no local tooling required).
 
@@ -928,6 +928,15 @@ curl -X POST http://localhost:8787/admin/keys \
   -H "Content-Type: application/json" \
   -d '{"name": "test-key", "origin": "test"}'
 ```
+
+### Running tests
+
+```bash
+npm install
+npm test
+```
+
+Tests run the Worker in the local Workers runtime with Vitest. They get their own empty KV namespace and admin secret from `vitest.config.js`, so you don't need a Cloudflare account. CI runs the same command on every push and pull request.
 
 ---
 
