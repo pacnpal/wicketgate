@@ -37,7 +37,7 @@ You self-host services behind Cloudflare Tunnels with Access policies. Browser a
 
 - **Media apps** (Jellyfin, Plex, Navidrome clients) can't send service token headers
 - **Game library apps** (Daijishō, Lemuroid, RomM clients) just see a 403
-- **Home automation apps** can't reach Home Assistant behind Access
+- **Home automation scripts** can't reach Home Assistant's API behind Access
 - **Git clients** can't push to Gitea/Forgejo behind a tunnel
 - **RSS readers** can't fetch from Miniflux or FreshRSS
 - **Any app** that takes a "server URL" and nothing else
