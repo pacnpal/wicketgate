@@ -3,13 +3,17 @@
   "version": "1.0.0",
   "description": "Cloudflare Worker that brokers access to any service behind a Cloudflare Tunnel + Access policy. Supports multiple origins, scoped client tokens, and auto-discovery of tunnel hostnames.",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy",
-    "tail": "npx wrangler tail"
+    "tail": "npx wrangler tail",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "wrangler": "^3"
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.171.1"
   },
   "license": "Unlicense"
 }

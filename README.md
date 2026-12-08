@@ -929,6 +929,15 @@ curl -X POST http://localhost:8787/admin/keys \
   -d '{"name": "test-key", "origin": "test"}'
 ```
 
+### Running tests
+
+```bash
+npm install
+npm test
+```
+
+Tests run the Worker in the local Workers runtime with Vitest. They get their own empty KV namespace and admin secret from `vitest.config.js`, so you don't need a Cloudflare account. CI runs the same command on every push and pull request.
+
 ---
 
 ## Cost
