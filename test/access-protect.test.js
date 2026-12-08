@@ -72,6 +72,17 @@ describe('GET /admin/access', () => {
 		expect(await (await call(withToken)).json()).toMatchObject({ state: 'protected', app: 'Site', coversShareLinks: false });
 	});
 
+	it('ignores a /s/* public override on another hostname of the same app', async () => {
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{
+			name: 'Site', domain: 'links.example.com',
+			destinations: [
+				{ type: 'public', uri: 'links.example.com' },
+				{ type: 'public', uri: 'other.example.com', overrides: [{ behavior: 'public', path_pattern: '/s/*' }] },
+			],
+		}] }));
+		expect((await (await call(withToken)).json()).coversShareLinks).toBe(true);
+	});
+
 	it('keeps the share-link warning for a partial /s/ override', async () => {
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ success: true, result: [{
 			name: 'Site', domain: 'links.example.com',

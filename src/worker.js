@@ -853,7 +853,7 @@ function shareLinksNeedSignIn(all, host) {
 	const shareRoot = (u) => u === `${host}/s` || u === `${host}/s/*`;
 	const hasRoot = all.some((a) => appUris(a).some(shareRoot));
 	const freesShare = (a) => (a.policies || []).some((p) => p.decision === 'bypass' && (p.include || []).some((rule) => 'everyone' in rule) && !p.require?.length && !p.exclude?.length)
-		|| (a.destinations || []).some((d) => (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*'));
+		|| (a.destinations || []).some((d) => wholeHost(normUri(d.uri)) && (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*'));
 	return all.some((a) => appUris(a).some((u) => (wholeHost(u) && !hasRoot) || shareRoot(u) || u.startsWith(`${host}/s/`) || u.startsWith(`${host}/s*`)) && !freesShare(a));
 }
 
