@@ -15,9 +15,10 @@
  *   ALLOW_UNAUTH_ADMIN  - Set to "true" to skip built-in auth (only when /admin/* is externally gated)
  *   CF_API_TOKEN        - Cloudflare API Token for Discover tab (set as Worker Secret)
  *   CF_ACCOUNT_ID       - Cloudflare Account ID for Discover tab (set as Worker Secret)
+ *
+ * The admin dashboard is the Svelte app in dashboard/, built into dist/admin and
+ * served from the ASSETS binding at /admin.
  */
-import DASHBOARD_HTML from './dashboard.html';
-
 // ── Security constants ──
 const MAX_SLUG_LENGTH = 48;
 const MAX_LABEL_LENGTH = 100;
@@ -55,6 +56,12 @@ const SECURITY_HEADERS = {
 // can break browser-based services (e.g. media server UIs that embed iframes or
 // need camera/microphone access) when applied to proxied content that the origin
 // did not intend to restrict.
+// The dashboard build has no inline scripts or styles, so it needs no 'unsafe-inline'.
+const DASHBOARD_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";
+
+// Built dashboard files. Vite puts a content hash in every name, so they can be cached for good.
+const DASHBOARD_ASSET_RE = /^\/admin\/assets\/[A-Za-z0-9_.-]+$/;
+
 const PROXY_SECURITY_HEADERS = {
 	'X-Content-Type-Options': 'nosniff',
 	'Referrer-Policy': 'no-referrer',
@@ -97,31 +104,11 @@ export default {
 		}
 
 		// ── Admin dashboard ──
-		if (url.pathname === '/admin' || url.pathname === '/admin/') {
-			// Generate a per-request CSP nonce to replace unsafe-inline
-			const nonceBytes = new Uint8Array(16);
-			crypto.getRandomValues(nonceBytes);
-			const nonce = btoa(String.fromCharCode(...nonceBytes));
-
-			// Inject nonce into inline <style> and <script> tags
-			const html = DASHBOARD_HTML
-				.replace(/(<style)(?=[>\s])/gi, `<style nonce="${nonce}"`)
-				.replace(/(<script)(?=[>\s])/gi, `<script nonce="${nonce}"`);
-
-			return new Response(html, {
-				headers: {
-					'Content-Type': 'text/html;charset=UTF-8',
-					// Prevent caching of the admin page: the CSP nonce is per-request, and
-					// a cached page with a stale nonce would break inline script execution.
-					'Cache-Control': 'no-store',
-					// style-src requires 'unsafe-inline' because CSP nonces do not apply to
-					// style="" attributes (only to <style> elements), and the dashboard uses
-					// both. The nonce still eliminates unsafe-inline for scripts, which is
-					// the higher-risk surface.
-					'Content-Security-Policy': `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'`,
-					...SECURITY_HEADERS,
-				},
-			});
+		if (request.method === 'GET' || request.method === 'HEAD') {
+			if (url.pathname === '/admin' || url.pathname === '/admin/')
+				return serveDashboard(request, env, '/admin/', 'no-cache');
+			if (DASHBOARD_ASSET_RE.test(url.pathname))
+				return serveDashboard(request, env, url.pathname, 'public, max-age=31536000, immutable');
 		}
 
 		// ── Auth mode check ──
@@ -142,6 +129,23 @@ export default {
 		return handleProxy(request, url, env);
 	},
 };
+
+
+// ═══════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════════
+
+async function serveDashboard(request, env, path, cacheControl) {
+	if (!env.ASSETS)
+		return secureJsonError(500, 'Dashboard files are missing. Deploy with npm run deploy, which builds them.');
+	const res = await env.ASSETS.fetch(new Request(new URL(path, request.url), { method: request.method }));
+	if (!res.ok) return secureJsonError(404, 'Not found.');
+	const headers = new Headers(res.headers);
+	Object.entries(SECURITY_HEADERS).forEach(([k, v]) => headers.set(k, v));
+	headers.set('Content-Security-Policy', DASHBOARD_CSP);
+	headers.set('Cache-Control', cacheControl);
+	return new Response(res.body, { status: res.status, headers });
+}
 
 
 // ═══════════════════════════════════════════════════════════════════

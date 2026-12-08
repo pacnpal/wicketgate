@@ -1,0 +1,2 @@
+# Password for /admin. Make one with: openssl rand -base64 32
+ADMIN_SECRET=change-me
