@@ -860,10 +860,10 @@ async function readAccess(url, env) {
 	};
 	const app = apps.find((a) => appUris(a).some((u) => coversAdmin(u, host)));
 	if (!app) return { state: 'open', accountId: account.id };
-	// Share links need sign-in when any app guards the whole host, unless it makes /s/ public.
-	// ponytail: an override counts as freeing share links if its first segment is `s`; a partial /s/abc* reads as all of them.
+	// Share links need sign-in when any app guards the whole host, unless it makes all of /s/* public.
+	// Overrides don't cover subpaths without a wildcard, and a partial one like /s/abc* frees only some links.
 	const coversShareLinks = (res.body.result || []).some((a) => appUris(a).some((u) => u === host || u === `${host}/*`)
-		&& !(a.destinations || []).some((d) => (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').split('/')[1] === 's')));
+		&& !(a.destinations || []).some((d) => (d.overrides || []).some((o) => o.behavior === 'public' && String(o.path_pattern || '').toLowerCase() === '/s/*')));
 	return { state: 'protected', app: app.name, coversShareLinks, accountId: account.id };
 }
 
