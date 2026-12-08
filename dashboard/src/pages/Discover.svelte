@@ -6,7 +6,7 @@
 	let hostnames = $state([]);
 	let warnings = $state([]);
 	let error = $state('');
-	// 400: the secrets are missing. 403: Cloudflare refused them. Retrying fixes neither.
+	// 400: no token, or it spans accounts. 403: Cloudflare refused it. Retrying fixes neither.
 	let errorStatus = $state(0);
 	const needsSetup = $derived(errorStatus === 400 || errorStatus === 403);
 
@@ -42,8 +42,8 @@
 <div class="page">
 	<div class="intro">
 		<p class="muted">
-			Reads the public hostnames of your Cloudflare Tunnels, so you can add one as an origin without typing it. Needs the
-			<code>CF_API_TOKEN</code> and <code>CF_ACCOUNT_ID</code> Worker secrets.
+			Reads the public hostnames of your Cloudflare Tunnels, so you can add one as an origin without typing it. Needs a
+			Cloudflare API token, saved as the <code>CF_API_TOKEN</code> Worker secret.
 		</p>
 		<button class="btn primary" type="button" onclick={scan} disabled={state === 'loading'}>
 			<Icon name={state === 'done' ? 'refresh' : 'discover'} />
@@ -64,11 +64,20 @@
 			<Icon name="alert" size={16} />
 			<div>
 				{#if needsSetup}
-					<p>{errorStatus === 400 ? 'Discovery isn’t set up yet.' : 'Cloudflare refused the API token or account ID.'}</p>
-					<p>Set both secrets from your copy of the repo, then scan again:</p>
-					<pre class="fix"><code>npx wrangler secret put CF_API_TOKEN
-npx wrangler secret put CF_ACCOUNT_ID</code></pre>
-					<p>The token needs <strong>Account, Cloudflare Tunnel, Read</strong>. The README's Set secrets step walks through making one.</p>
+					<p>{errorStatus === 400 && !error.includes('CF_ACCOUNT_ID') ? 'Discovery isn’t set up yet.' : error}</p>
+					<p>A Worker can’t read your account on its own, so it needs an API token. It finds the account ID from the token.</p>
+					<ol class="steps">
+						<li>
+							<a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener noreferrer">Create a token</a>
+							with one permission: <strong>Account, Cloudflare Tunnel, Read</strong>.
+						</li>
+						<li>
+							In the Cloudflare dashboard, open this Worker, then <strong>Settings</strong>, <strong>Variables and Secrets</strong>,
+							<strong>Add</strong>. Choose <strong>Secret</strong>, name it <code>CF_API_TOKEN</code> and paste the token.
+						</li>
+						<li>Scan again.</li>
+					</ol>
+					<p class="alt">From a terminal instead: <code>npx wrangler secret put CF_API_TOKEN</code></p>
 				{:else}
 					<p>{error}</p>
 					<button class="btn small retry" type="button" onclick={scan}>Try again</button>
@@ -112,8 +121,10 @@ npx wrangler secret put CF_ACCOUNT_ID</code></pre>
 	.host { font-weight: 600; overflow-wrap: anywhere; }
 	.tunnel { font-size: 0.875rem; }
 	.retry { margin-top: 0.5rem; }
-	.error p + p, .error p + pre, .error pre + p { margin-top: 0.5rem; }
-	.fix { margin: 0; padding: 0.5rem 0.7rem; border-radius: 0.375rem; background: var(--surface); color: var(--ink); font-family: var(--mono); font-size: 0.8125rem; overflow-x: auto; }
+	.error p + p { margin-top: 0.5rem; }
+	.steps { margin: 0.5rem 0 0; padding-left: 1.25rem; display: grid; gap: 0.3rem; }
+	.steps a { color: inherit; font-weight: 600; }
+	.alt { margin-top: 0.5rem; }
 	.empty { display: grid; gap: 0.4rem; padding: 1.5rem; }
 	.loading { display: grid; gap: 1.1rem; padding: 1.25rem; }
 </style>
