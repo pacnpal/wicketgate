@@ -6,7 +6,7 @@ export default defineConfig({
 		cloudflareTest({
 			wrangler: { configPath: './wrangler.jsonc' },
 			miniflare: {
-				// wrangler.jsonc ships with KV commented out, so tests bind their own.
+				// wrangler.jsonc's KV binding has no id, so tests bind their own in-memory one.
 				kvNamespaces: ['WICKETGATE_KV'],
 				bindings: {
 					ADMIN_SECRET: 'test-admin-secret',

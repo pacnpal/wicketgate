@@ -113,7 +113,7 @@ export default {
 
 		// ── Auth mode check ──
 		if (url.pathname === '/admin/auth-mode') {
-			const authDisabled = env.ALLOW_UNAUTH_ADMIN === 'true';
+			const authDisabled = adminAuthDisabled(env, url);
 			// authRequired is true unless explicitly opted out via ALLOW_UNAUTH_ADMIN.
 			// Even when ADMIN_SECRET is missing (misconfigured), authRequired=true so the
 			// dashboard shows the login screen; admin calls will return 403 until fixed.
@@ -154,7 +154,8 @@ async function serveDashboard(request, env, path, cacheControl) {
 
 async function handleProxy(request, url, env) {
 	if (!env.WICKETGATE_KV) {
-		return secureJsonError(500, 'WICKETGATE_KV namespace is not bound. Please configure it.');
+		// Share-link visitors see this, so it names no setup details.
+		return secureJsonError(500, 'This link service is not set up yet.');
 	}
 
 	// Parse: /s/{key}/rest/of/path
@@ -328,13 +329,15 @@ async function handleProxy(request, url, env) {
 // ═══════════════════════════════════════════════════════════════════
 
 async function handleAdmin(request, url, env) {
-	if (!env.WICKETGATE_KV) return secureJsonError(500, 'WICKETGATE_KV namespace is not bound. Please configure it.');
+	if (!env.WICKETGATE_KV) {
+		return secureJsonError(500, 'This Worker has no KV namespace bound as WICKETGATE_KV. Add the kv_namespaces block in wrangler.jsonc (see the README) and deploy again.');
+	}
 
 	// ── Auth ──
 	// Auth is required unless ALLOW_UNAUTH_ADMIN is explicitly set to "true".
 	// IMPORTANT: Only set ALLOW_UNAUTH_ADMIN=true when the /admin/* routes are
 	// externally gated (e.g., behind Cloudflare Access), otherwise admin is public.
-	const authDisabled = env.ALLOW_UNAUTH_ADMIN === 'true';
+	const authDisabled = adminAuthDisabled(env, url);
 	if (!authDisabled) {
 		if (!env.ADMIN_SECRET) {
 			// No secret configured and opt-out not set — block all admin access
@@ -379,6 +382,12 @@ async function handleAdmin(request, url, env) {
 
 // Max Authorization header length to prevent resource exhaustion via timingSafeEqual
 const MAX_AUTH_HEADER_LENGTH = 1024;
+
+// ALLOW_UNAUTH_ADMIN trusts an Access policy on your own domain. That policy doesn't cover
+// the workers.dev address, so there the built-in secret still applies.
+function adminAuthDisabled(env, url) {
+	return env.ALLOW_UNAUTH_ADMIN === 'true' && !url.hostname.endsWith('.workers.dev');
+}
 
 function checkAdminAuth(request, secret) {
 	const authHeader = request.headers.get('Authorization') || '';

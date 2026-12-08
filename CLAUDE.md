@@ -20,7 +20,8 @@ A Cloudflare Worker that gives services behind Cloudflare Tunnel + Access an opa
 - Tests call the Worker through `exports.default.fetch` from `cloudflare:workers`. Admin requests send `Authorization: Bearer test-admin-secret`, set in `vitest.config.js`.
 
 ## Boundaries
-- Leave the `kv_namespaces`, `routes` and `vars` blocks in `wrangler.jsonc` commented out. Each user fills them in for their own deploy, and tests bind their own KV.
+- `wrangler.jsonc` ships a live `kv_namespaces` block with no `id`, so the Deploy to Cloudflare button and `wrangler deploy` create the namespace. Never add an `id` there. Leave the `routes` and `vars` blocks commented out; each user fills them in. Tests bind their own KV.
+- Keep `"workers_dev": true` and `"preview_urls": false` set explicitly. On `*.workers.dev`, `/admin` always requires `ADMIN_SECRET`, even with `ALLOW_UNAUTH_ADMIN=true`, because an Access policy on the user's domain doesn't cover it.
 - `ADMIN_SECRET`, `CF_API_TOKEN` and `CF_ACCOUNT_ID` live in Worker secrets only.
 - In `handleProxy`, apply CORS last with `proxyCorsHeaders`, after the header scrub, so Expose-Headers matches what's left.
 - A 101 response must pass `webSocket`. Workers rejects it otherwise.
