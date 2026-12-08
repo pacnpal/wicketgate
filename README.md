@@ -129,7 +129,7 @@ The real power: you can give someone access to a service without explaining anyt
 - A Cloudflare account with at least one tunnel configured
 - Services behind those tunnels protected by Cloudflare Access policies
 - A Cloudflare Access **service token** for each service (or a shared one)
-- [Node.js](https://nodejs.org) 18+ (only needed for the Wrangler CLI option)
+- [Node.js](https://nodejs.org) 22.12 or later (only needed for the Wrangler CLI option)
 
 There are two ways to deploy Wicketgate: using the **Wrangler CLI** (recommended for repeatability) or entirely through the **Cloudflare Dashboard** (no local tooling required).
 
@@ -148,10 +148,15 @@ Or download and unzip the repository. The project layout is simple:
 
 ```
 wicketgate/
+├── .github/
+│   └── workflows/
+│       └── test.yml     # CI: runs npm test
 ├── src/
 │   ├── worker.js        # The Worker logic
 │   └── dashboard.html   # Admin dashboard UI
-├── wrangler.toml        # Deployment config
+├── test/                # Vitest tests
+├── vitest.config.js     # Test config
+├── wrangler.jsonc       # Deployment config
 ├── package.json
 ├── LICENSE
 └── README.md
@@ -249,12 +254,15 @@ A custom domain lets you put the admin dashboard behind Cloudflare Access, and g
 **Via DNS + wrangler route:**
 
 1. Add a DNS `AAAA` record: `wicketgate` → `100::` (proxied / orange cloud)
-2. Uncomment the `[[routes]]` block in `wrangler.toml`:
+2. Uncomment the `routes` block in `wrangler.jsonc` and set your domain:
 
-```toml
-[[routes]]
-pattern = "wicketgate.yourdomain.com/*"
-zone_name = "yourdomain.com"
+```jsonc
+	"routes": [
+	  {
+	    "pattern": "wicketgate.yourdomain.com/*",
+	    "zone_name": "yourdomain.com"
+	  }
+	]
 ```
 
 3. Redeploy: `npm run deploy`
@@ -360,7 +368,7 @@ If you're using a custom domain, you can put the dashboard behind Cloudflare Acc
    - **Include**: Emails — `your@email.com`
 5. Save
 6. Set `ALLOW_UNAUTH_ADMIN=true`:
-   - **Wrangler CLI**: add `ALLOW_UNAUTH_ADMIN = "true"` under `[vars]` in `wrangler.toml` and redeploy
+   - **Wrangler CLI**: uncomment the `vars` block in `wrangler.jsonc` and redeploy
    - **Web UI**: go to Workers & Pages → wicketgate → Settings → Variables and Secrets → Add → choose **Text** type → name `ALLOW_UNAUTH_ADMIN`, value `true` → click Deploy
 
 Now `/admin` and `/admin/*` require your Cloudflare login, while `/s/*` stays open for clients.
@@ -816,10 +824,11 @@ If a browser hits an API endpoint without credentials, it gets a `401` with `WWW
 
 If you protect `/admin*` with an external gate (e.g., Cloudflare Access), you can skip the built-in secret by setting `ALLOW_UNAUTH_ADMIN=true`. In this mode, no `ADMIN_SECRET` is needed and the dashboard loads without a login screen.
 
-```toml
-# wrangler.toml — only when /admin* is behind Cloudflare Access
-[vars]
-ALLOW_UNAUTH_ADMIN = "true"
+```jsonc
+	// wrangler.jsonc, only when /admin* is behind Cloudflare Access
+	"vars": {
+	  "ALLOW_UNAUTH_ADMIN": "true"
+	},
 ```
 
 > ⚠️ **Warning:** Setting `ALLOW_UNAUTH_ADMIN=true` without an external auth gate makes the admin API fully public. Anyone can create or revoke keys and origins.
@@ -883,16 +892,28 @@ Access keys are 32 random bytes (256 bits of entropy), URL-safe base64 encoded. 
 
 ## Rate limiting
 
-Consider adding Cloudflare rate limiting to prevent brute-force key guessing:
+Cloudflare rate limiting rules can slow down anyone hammering `/s/` with guessed keys. What you can set depends on your plan ([Cloudflare's plan table](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)):
 
-1. Go to your domain in the Cloudflare dashboard
-2. Security → WAF → Rate limiting rules
-3. Create a rule:
-   - **If**: URI path starts with `/s/` AND response code is `403`
-   - **Then**: Block for 10 minutes
-   - **Rate**: 10 requests per minute per IP
+- **Free**: 1 rule. Match on path, count per IP, 10 second period, 10 second block.
+- **Pro**: 2 rules. Periods up to 1 minute, blocks up to 1 hour. Still counts every request.
+- **Business and up**: a counting expression, so you can count only `403` responses. Periods up to 10 minutes, blocks up to 1 day.
 
-This blocks IPs that are rapidly hitting invalid keys without affecting legitimate users.
+Create the rule under your domain → Security → WAF → Rate limiting rules.
+
+**Free plan.** The rule counts every request on `/s/`, good or bad, so the rate has to sit well above what a media client sends while streaming or loading a library full of thumbnails:
+
+- **If**: URI Path starts with `/s/`
+- **Rate**: 300 requests per 10 seconds per IP
+- **Then**: Block for 10 seconds
+
+Raise the rate if a real client trips it.
+
+**Business or higher.** Count only failed keys, so normal traffic never adds to the count:
+
+- **If**: URI Path starts with `/s/`
+- **Counting expression**: response code equals `403`
+- **Rate**: 10 requests per 1 minute per IP
+- **Then**: Block for 10 minutes
 
 ---
 

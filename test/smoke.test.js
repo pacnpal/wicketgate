@@ -16,13 +16,15 @@ describe('smoke', () => {
 		expect(res.headers.get('Location')).toBe(`${BASE}/admin`);
 	});
 
-	it('serves the dashboard with a CSP nonce that matches its script tags', async () => {
+	it('serves the dashboard with a CSP nonce that is on every script and style tag', async () => {
 		const res = await exports.default.fetch(`${BASE}/admin`);
 		expect(res.status).toBe(200);
 		expect(res.headers.get('Content-Type')).toContain('text/html');
 		const nonce = res.headers.get('Content-Security-Policy').match(/'nonce-([^']+)'/)?.[1];
 		expect(nonce).toBeTruthy();
-		expect(await res.text()).toContain(`<script nonce="${nonce}"`);
+		const tags = (await res.text()).match(/<(script|style)(?=[>\s])[^>]*>/gi);
+		expect(tags.length).toBeGreaterThan(0);
+		for (const tag of tags) expect(tag).toContain(`nonce="${nonce}"`);
 	});
 
 	it('reports auth mode as JSON', async () => {
@@ -71,7 +73,10 @@ describe('smoke', () => {
 		res = await exports.default.fetch(`${BASE}/admin/origins`, { headers: auth });
 		const { origins } = await res.json();
 		expect(origins).toContainEqual(expect.objectContaining({ slug: 'smoke', hostname: 'smoke.example.com' }));
-		expect(origins[0]).not.toHaveProperty('serviceTokenSecret');
+		for (const origin of origins) {
+			expect(origin).not.toHaveProperty('serviceTokenSecret');
+			expect(origin).not.toHaveProperty('serviceTokenId');
+		}
 
 		res = await exports.default.fetch(`${BASE}/admin/keys`, { headers: auth });
 		const { keys } = await res.json();

@@ -41,9 +41,9 @@
 		}
 	],
 
-	"vars": {
-	  "ALLOW_UNAUTH_ADMIN": "true"   // uncomment only when /admin* is externally gated (e.g. Cloudflare Access)
-	},
+	// "vars": {
+	//   "ALLOW_UNAUTH_ADMIN": "true"   // uncomment only when /admin* is externally gated (e.g. Cloudflare Access)
+	// },
 	//
 	// "kv_namespaces": [
 	//   {
